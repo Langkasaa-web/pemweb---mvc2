@@ -1,0 +1,8 @@
+# Berkas sistem operasi / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Source map Bootstrap (hanya untuk pengembangan, tidak dipakai aplikasi)
+aset/vendor/bootstrap/**/*.map

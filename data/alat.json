@@ -1,0 +1,22 @@
+[
+    {
+        "kode_alat": "A001",
+        "nama_alat": "Laptop",
+        "status": "tersedia"
+    },
+    {
+        "kode_alat": "A002",
+        "nama_alat": "Raket",
+        "status": "dipinjam"
+    },
+    {
+        "kode_alat": "A003",
+        "nama_alat": "Kamera",
+        "status": "tersedia"
+    },
+    {
+        "kode_alat": "009988",
+        "nama_alat": "Laptop",
+        "status": "tersedia"
+    }
+]

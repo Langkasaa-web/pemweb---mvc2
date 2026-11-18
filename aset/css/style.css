@@ -1,0 +1,107 @@
+/* =========================================================
+   Penyesuaian kecil di atas Bootstrap 5.3.
+
+   Hanya ada satu hal yang diatur di sini: tata letak
+   sidebar menu di kiri + area konten di kanan.
+   Sisanya (card, table, btn, form-control, alert, modal)
+   memakai kelas bawaan Bootstrap tanpa diubah.
+   ========================================================= */
+
+/* ---------- Kerangka halaman ---------- */
+.app-layout {
+    min-height: 100vh;
+}
+
+.app-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    background-color: #f8f9fa;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+    --bs-offcanvas-width: 264px;
+    width: 264px;
+    border-right: 1px solid var(--bs-border-color);
+}
+
+/* Isi sidebar disusun dari atas ke bawah agar bagian akun
+   bisa didorong ke bawah memakai utilitas mt-auto Bootstrap. */
+.sidebar .offcanvas-body {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Bootstrap tidak memberi latar saat kursor di atas menu non-aktif. */
+.sidebar .nav-link:hover {
+    background-color: var(--bs-tertiary-bg);
+}
+
+.sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.25rem 0.5rem 0.9rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Di layar besar (>=992px) sidebar menempel dan bisa digulir sendiri.
+   Di bawah itu, kelas offcanvas-lg Bootstrap membuatnya jadi menu geser. */
+@media (min-width: 992px) {
+    .app-layout {
+        display: flex;
+    }
+
+    .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow-y: auto;
+        flex-shrink: 0;
+    }
+
+    .sidebar .offcanvas-body {
+        flex-grow: 1;
+        padding: 1.25rem 1rem;
+    }
+}
+
+/* ---------- Tanda merek "PA" ---------- */
+.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background-color: var(--bs-primary);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.brand-mark--lg {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    font-size: 1rem;
+}
+
+/* ---------- Angka besar pada kartu statistik dashboard ---------- */
+.stat-value {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+/* ---------- Tombol aksi pada kolom terakhir tabel ---------- */
+.table-actions {
+    white-space: nowrap;
+}
+
+/* ---------- Halaman login ---------- */
+.auth-card {
+    max-width: 420px;
+}
