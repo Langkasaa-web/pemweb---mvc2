@@ -1,6 +1,6 @@
 # Aplikasi Peminjaman Alat
 
-Aplikasi web sederhana untuk mengelola data alat dan peminjaman. Dibangun dengan **PHP native** (pola MVC) dan menyimpan data ke **file JSON** tanpa database MySQL.
+Aplikasi web sederhana untuk mengelola data alat dan peminjaman. Dibangun dengan **PHP native** (pola MVC) tanpa database MySQL. Data disimpan sebagai JSON: di XAMPP memakai berkas lokal, sedangkan di Vercel memakai **Vercel Blob** agar tetap awet.
 
 Tampilan memakai **Bootstrap 5.3.8** standar (card, table, form, alert, modal) dengan menu berbentuk sidebar di sisi kiri.
 
@@ -22,9 +22,9 @@ Tampilan memakai **Bootstrap 5.3.8** standar (card, table, form, alert, modal) d
 
 - **PHP 8.0+** (native, tanpa framework)
 - **Bootstrap 5.3.8** lokal (`aset/vendor`) — CSS dan JS bundle
-- **JSON** sebagai penyimpanan data
+- **JSON** sebagai bentuk data; penyimpanannya lokal (XAMPP) atau Vercel Blob (produksi)
 - **Vanilla JavaScript** tanpa dependensi dan tanpa build step
-- **Apache** (XAMPP)
+- **Apache** (XAMPP) atau **FrankenPHP + Caddy** (container Vercel)
 
 ## Struktur Folder
 
@@ -33,7 +33,7 @@ peminjaman_alat/                  <- folder aplikasi (root repo)
 ├── index.php                     <- front controller & routing
 ├── app/
 │   ├── controllers/              <- Login, Dashboard, Alat, Pinjam, Laporan
-│   ├── helpers/                  <- ui.php (escaping, saran kode), flash.php
+│   ├── helpers/                  <- ui.php, flash.php, storage.php, session_blob.php
 │   ├── models/                   <- UserModel, AlatModel, PinjamModel
 │   └── views/
 │       ├── layout/layout.php     <- kerangka: sidebar kiri, alert, konten
@@ -42,11 +42,14 @@ peminjaman_alat/                  <- folder aplikasi (root repo)
 │   ├── css/style.css             <- penyesuaian kecil + gaya cetak laporan
 │   ├── js/app.js                 <- pencarian tabel, modal konfirmasi, lihat password, cetak
 │   └── vendor/bootstrap/         <- Bootstrap 5.3.8 (lokal)
-└── data/
-    ├── alat.json                 <- data alat
-    ├── user.json                 <- data akun
-    ├── pinjam.json               <- data transaksi peminjaman
-    └── .htaccess                 <- menolak akses langsung ke berkas data
+├── data/
+│   ├── alat.json                 <- data alat
+│   ├── user.json                 <- data akun
+│   ├── pinjam.json               <- data transaksi peminjaman
+│   └── .htaccess                 <- menolak akses langsung (Apache)
+├── Dockerfile                    <- image FrankenPHP untuk Vercel Container
+├── Caddyfile                     <- web server di dalam container
+└── vercel.json                   <- preset container + region sin1
 ```
 
 ## Persyaratan
@@ -81,6 +84,45 @@ C:\xampp\php\php.exe -S localhost:8000
 
 Lalu buka `http://localhost:8000`.
 
+### 3. Deploy ke Vercel
+
+Aplikasi di-deploy sebagai **Vercel Container** memakai FrankenPHP. Karena filesystem Vercel bersifat read-only, data JSON dan session disimpan di **Vercel Blob private**.
+
+Persiapan sekali saja:
+
+```powershell
+vercel login
+vercel project add peminjaman-alat
+vercel link --project peminjaman-alat
+vercel project update peminjaman-alat --framework container
+vercel blob create-store peminjaman-blob --access private --region sin1 --yes
+vercel env add BLOB_STORE_ID "production,preview,development" --value "<store-id>" --yes
+```
+
+Unggah data awal ke Blob:
+
+```powershell
+vercel blob put ./data/alat.json   --pathname app-data/alat.json   --access private --allow-overwrite true
+vercel blob put ./data/user.json   --pathname app-data/user.json   --access private --allow-overwrite true
+vercel blob put ./data/pinjam.json --pathname app-data/pinjam.json --access private --allow-overwrite true
+```
+
+Deploy:
+
+```powershell
+vercel deploy --prod
+```
+
+Variabel lingkungan yang dipakai aplikasi:
+
+| Variabel | Fungsi |
+| --- | --- |
+| `BLOB_READ_WRITE_TOKEN` | Kredensial Vercel Blob (ditambahkan otomatis saat store dibuat dari CLI) |
+| `BLOB_STORE_ID` | Id store Blob; dipakai bersama token |
+| `VERCEL_OIDC_TOKEN` | Token OIDC otomatis dari Vercel (tidak perlu dibuat manual) |
+
+`.env.local` hanya untuk pengembangan lokal dan sudah masuk `.gitignore`; jangan pernah di-commit karena berisi token.
+
 ## Routing
 
 Semua halaman melewati `index.php` dengan parameter `page` dan `method`:
@@ -113,14 +155,19 @@ Alur request:
 - `user.json` — akun login. Password masih teks biasa (lihat catatan).
 - `pinjam.json` — transaksi peminjaman beserta tanggal pinjam, tenggat, dan tanggal kembali.
 
-Penulisan data memakai berkas sementara lalu `rename()`, sehingga JSON tidak pernah setengah tertulis. Kode alat dinormalisasi ke huruf kapital dan divalidasi unik di model.
+Semua model memanggil `ds_storage_read()` dan `ds_storage_write()` dari `app/helpers/storage.php`:
+
+- **XAMPP** — membaca/menulis berkas di `data/` memakai berkas sementara lalu `rename()`.
+- **Vercel** — membaca/menulis objek `app-data/*.json` di Vercel Blob private dengan `BLOB_READ_WRITE_TOKEN`.
+
+Session juga memakai Blob lewat `BlobSessionHandler`, karena session berbasis berkas tidak bisa dipakai pada filesystem read-only Vercel. Kode alat tetap dinormalisasi ke huruf kapital dan divalidasi unik di model.
 
 Contoh data alat:
 
 ```json
 [
   { "kode_alat": "A001", "nama_alat": "Laptop", "status": "tersedia" },
-  { "kode_alat": "A002", "nama_alat": "Raket", "status": "dipinjam" },
+  { "kode_alat": "A002", "nama_alat": "Raket", "status": "tersedia" },
   { "kode_alat": "A003", "nama_alat": "Kamera", "status": "tersedia" }
 ]
 ```
@@ -136,8 +183,8 @@ Contoh transaksi peminjaman:
     "nama_peminjam": "Data awal",
     "tanggal_pinjam": "2026-11-20",
     "tanggal_tenggat": "2026-11-23",
-    "tanggal_kembali": null,
-    "status": "dipinjam"
+    "tanggal_kembali": "2026-11-20",
+    "status": "kembali"
   }
 ]
 ```
@@ -169,11 +216,12 @@ Menu memakai kelas `offcanvas-lg offcanvas-start` milik Bootstrap, sehingga tida
 ## Catatan Pengembangan
 
 - Saat alat dipinjam, `status` di `alat.json` ikut berubah menjadi `dipinjam`; saat dikembalikan, berubah lagi menjadi `tersedia`. Kedua perubahan dicatat terpisah karena JSON bukan database relasional.
-- Data awal A002 (Raket) berstatus `dipinjam` dan sudah punya transaksi pendamping `P001` di `pinjam.json`, sehingga muncul di halaman Peminjaman dan bisa dikembalikan. Jika status alat diubah manual tanpa membuat transaksi, aplikasi tidak dapat mendeteksinya; lakukan pencatatan lewat form Pinjam agar data tetap sinkron.
+- Status alat dan transaksi harus sinkron. Jika status diubah manual di `alat.json` tanpa membuat transaksi, aplikasi tidak dapat mendeteksinya; lakukan pencatatan lewat form Pinjam/Kembalikan.
 - Password masih berupa teks biasa. `UserModel::login()` sudah mendukung `password_hash()`, tetapi data perlu dimigrasikan lebih dulu.
 - Belum ada token CSRF pada formulir. Tambahkan bila aplikasi dipakai di luar lingkungan latihan.
-- `data/` sebaiknya tidak dapat diakses langsung lewat browser; berkas `.htaccess` disertakan untuk Apache.
+- `data/` sebaiknya tidak dapat diakses langsung lewat browser. Apache memakai `.htaccess`; Vercel memakai aturan `respond @internal 404` di `Caddyfile`.
 
 ## Kredit
 
 - Bootstrap 5.3.8 — MIT License.
+- FrankenPHP dan Caddy — dipakai sebagai web server di container Vercel.

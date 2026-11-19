@@ -6,7 +6,7 @@
         "nama_peminjam": "Data awal",
         "tanggal_pinjam": "2026-11-20",
         "tanggal_tenggat": "2026-11-23",
-        "tanggal_kembali": null,
-        "status": "dipinjam"
+        "tanggal_kembali": "2026-11-20",
+        "status": "kembali"
     }
 ]

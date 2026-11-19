@@ -7,7 +7,7 @@
     {
         "kode_alat": "A002",
         "nama_alat": "Raket",
-        "status": "dipinjam"
+        "status": "tersedia"
     },
     {
         "kode_alat": "A003",
@@ -17,6 +17,11 @@
     {
         "kode_alat": "009988",
         "nama_alat": "Laptop",
+        "status": "tersedia"
+    },
+    {
+        "kode_alat": "PROXMOX",
+        "nama_alat": "proxmox",
         "status": "tersedia"
     }
 ]

@@ -1,0 +1,14 @@
+:{$PORT:80} {
+    root * /app
+    encode zstd gzip
+
+    # Folder internal tidak boleh diakses langsung dari browser.
+    @internal path /app/* /data/* /.git/* /.vercel/*
+    respond @internal 404
+
+    # Berkas konfigurasi juga tidak perlu tampil di publik.
+    @config path /Dockerfile /Caddyfile /.dockerignore /.vercelignore /vercel.json /README.md
+    respond @config 404
+
+    php_server
+}

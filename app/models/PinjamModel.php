@@ -4,29 +4,17 @@ require_once dirname(__DIR__) . '/helpers/ui.php';
 
 /**
  * Model transaksi peminjaman.
- * Penyimpanan: satu berkas JSON di folder data/.
- * Sama seperti AlatModel, penulisan memakai berkas sementara + rename
- * agar JSON tidak pernah setengah tertulis.
+ * Penyimpanan memakai ds_storage_read/write(): berkas JSON di XAMPP,
+ * Vercel Blob saat di-deploy.
  */
 class PinjamModel
 {
-    private string $file;
-
-    public function __construct()
-    {
-        $this->file = dirname(__DIR__, 2) . '/data/pinjam.json';
-    }
-
     /** Mengambil seluruh transaksi apa adanya (urutan penyimpanan). */
     public function getAll(): array
     {
-        if (!is_file($this->file)) {
-            return [];
-        }
+        $isi = ds_storage_read('pinjam.json');
 
-        $isi = file_get_contents($this->file);
-
-        if ($isi === false || trim($isi) === '') {
+        if (trim($isi) === '') {
             return [];
         }
 
@@ -202,7 +190,7 @@ class PinjamModel
         return strtoupper(trim($kode));
     }
 
-    /** Menulis seluruh koleksi ke berkas JSON. */
+    /** Menulis seluruh koleksi lewat lapisan penyimpanan. */
     private function write(array $transaksi): bool
     {
         $json = json_encode($transaksi, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -211,28 +199,6 @@ class PinjamModel
             return false;
         }
 
-        $dir = dirname($this->file);
-
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            return false;
-        }
-
-        $tmp = tempnam($dir, 'pinjam-');
-
-        if ($tmp === false) {
-            return false;
-        }
-
-        if (file_put_contents($tmp, $json, LOCK_EX) === false) {
-            @unlink($tmp);
-            return false;
-        }
-
-        if (!@rename($tmp, $this->file)) {
-            @unlink($tmp);
-            return false;
-        }
-
-        return true;
+        return ds_storage_write('pinjam.json', $json);
     }
 }

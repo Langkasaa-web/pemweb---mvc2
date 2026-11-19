@@ -6,3 +6,6 @@ desktop.ini
 
 # Source map Bootstrap (hanya untuk pengembangan, tidak dipakai aplikasi)
 aset/vendor/bootstrap/**/*.map
+
+.vercel
+.env*

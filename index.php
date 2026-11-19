@@ -5,6 +5,23 @@
  * Semua halaman diakses lewat index.php?page=...&method=...
  */
 
+require_once __DIR__ . '/app/helpers/storage.php';
+
+// Di Vercel, session tidak boleh memakai berkas lokal (filesystem read-only).
+// Session disimpan di Vercel Blob memakai handler di bawah ini.
+if (ds_storage_is_blob()) {
+    require_once __DIR__ . '/app/helpers/session_blob.php';
+
+    session_set_save_handler(new BlobSessionHandler(), true);
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => true,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
 session_start();
 
 require_once __DIR__ . '/app/helpers/ui.php';

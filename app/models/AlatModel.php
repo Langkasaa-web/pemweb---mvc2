@@ -2,28 +2,17 @@
 
 /**
  * Model data alat.
- * Penyimpanan: satu berkas JSON di folder data/.
- * Semua penulisan memakai berkas sementara + rename agar JSON
- * tidak pernah setengah tertulis saat proses berhenti.
+ * Penyimpanan memakai ds_storage_read/write(): berkas JSON di XAMPP,
+ * Vercel Blob saat di-deploy. Cara pakainya tetap sama.
  */
 class AlatModel
 {
-    private string $file;
-
-    public function __construct()
-    {
-        $this->file = dirname(__DIR__, 2) . '/data/alat.json';
-    }
-
     /** Mengambil semua data alat. */
     public function getAll(): array
     {
-        if (!is_file($this->file)) {
-            return [];
-        }
+        $isi = ds_storage_read('alat.json');
 
-        $isi = file_get_contents($this->file);
-        if ($isi === false || trim($isi) === '') {
+        if (trim($isi) === '') {
             return [];
         }
 
@@ -186,10 +175,7 @@ class AlatModel
         return strtoupper(trim($kode));
     }
 
-    /**
-     * Menulis seluruh koleksi ke berkas JSON.
-     * Gagal dengan aman: berkas asli tetap utuh bila rename gagal.
-     */
+    /** Menulis seluruh koleksi lewat lapisan penyimpanan. */
     private function write(array $alat): bool
     {
         $json = json_encode($alat, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -198,28 +184,6 @@ class AlatModel
             return false;
         }
 
-        $dir = dirname($this->file);
-
-        if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
-            return false;
-        }
-
-        $tmp = tempnam($dir, 'alat-');
-
-        if ($tmp === false) {
-            return false;
-        }
-
-        if (file_put_contents($tmp, $json, LOCK_EX) === false) {
-            @unlink($tmp);
-            return false;
-        }
-
-        if (!@rename($tmp, $this->file)) {
-            @unlink($tmp);
-            return false;
-        }
-
-        return true;
+        return ds_storage_write('alat.json', $json);
     }
 }

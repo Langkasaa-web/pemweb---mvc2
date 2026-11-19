@@ -7,25 +7,14 @@
  */
 class UserModel
 {
-    private string $file;
-
-    public function __construct()
-    {
-        $this->file = dirname(__DIR__, 2) . '/data/user.json';
-    }
-
     /**
      * Memeriksa kredensial.
      * Mengembalikan data pengguna (array) bila cocok, null bila tidak.
      */
     public function login(string $username, string $password): ?array
     {
-        if (!is_file($this->file)) {
-            return null;
-        }
-
-        $isi = file_get_contents($this->file);
-        $data = json_decode((string) $isi, true);
+        $isi = ds_storage_read('user.json');
+        $data = json_decode($isi, true);
 
         if (!is_array($data)) {
             return null;
