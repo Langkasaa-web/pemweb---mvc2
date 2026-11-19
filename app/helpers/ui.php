@@ -60,3 +60,74 @@ if (!function_exists('ds_pct')) {
         return round(($part / $total) * 100, 1);
     }
 }
+
+if (!function_exists('ds_hari_ini')) {
+    /** Tanggal hari ini dalam format Y-m-d (siap disimpan ke JSON). */
+    function ds_hari_ini(): string
+    {
+        return date('Y-m-d');
+    }
+}
+
+if (!function_exists('ds_valid_tanggal')) {
+    /**
+     * Memeriksa teks bertanggal.
+     * Selain formatnya benar, tanggal juga harus ada di kalender
+     * (mis. 2026-02-31 ditolak karena tidak pernah ada).
+     */
+    function ds_valid_tanggal(string $tanggal): bool
+    {
+        $hasil = DateTime::createFromFormat('Y-m-d', $tanggal);
+
+        return $hasil !== false && $hasil->format('Y-m-d') === $tanggal;
+    }
+}
+
+if (!function_exists('ds_tanggal')) {
+    /** Menampilkan tanggal Y-m-d menjadi bentuk singkat, mis. "19 Nov 2026". */
+    function ds_tanggal(?string $tanggal, string $kosong = '-'): string
+    {
+        if (!is_string($tanggal) || !ds_valid_tanggal($tanggal)) {
+            return $kosong;
+        }
+
+        $bulan = [
+            1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+            'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+        ];
+
+        [$tahun, $nomorBulan, $hari] = explode('-', $tanggal);
+
+        return (int) $hari . ' ' . $bulan[(int) $nomorBulan] . ' ' . $tahun;
+    }
+}
+
+if (!function_exists('ds_selisih_hari')) {
+    /**
+     * Jumlah hari dari $dari ke $ke.
+     * Hasil positif berarti $ke lebih baru, negatif berarti sebaliknya.
+     */
+    function ds_selisih_hari(string $dari, string $ke): int
+    {
+        $awal = strtotime($dari);
+        $akhir = strtotime($ke);
+
+        if ($awal === false || $akhir === false) {
+            return 0;
+        }
+
+        return (int) floor(($akhir - $awal) / 86400);
+    }
+}
+
+if (!function_exists('ds_terlambat')) {
+    /** Apakah transaksi masih berjalan tetapi sudah melewati tenggat. */
+    function ds_terlambat(array $transaksi, string $hariIni): bool
+    {
+        $tenggat = (string) ($transaksi['tanggal_tenggat'] ?? '');
+
+        return ($transaksi['status'] ?? '') === 'dipinjam'
+            && ds_valid_tanggal($tenggat)
+            && $tenggat < $hariIni;
+    }
+}

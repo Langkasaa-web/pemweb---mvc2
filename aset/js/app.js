@@ -1,9 +1,9 @@
 /* =========================================================
    Aplikasi Peminjaman Alat — perilaku antarmuka.
-   Hanya berisi tiga hal yang tidak disediakan Bootstrap:
-   pencarian tabel, pengisian modal hapus, dan tombol lihat
-   password. Komponen lain (navbar, alert, modal) memakai
-   JavaScript bawaan Bootstrap (bootstrap.bundle.min.js).
+   Hanya berisi hal-hal yang tidak disediakan Bootstrap:
+   pencarian tabel, pengisian modal konfirmasi, tombol lihat
+   password, dan tombol cetak. Komponen lain memakai JavaScript
+   bawaan Bootstrap (bootstrap.bundle.min.js).
    ========================================================= */
 (function () {
     'use strict';
@@ -57,29 +57,58 @@
         applyFilter();
     }
 
-    /* ---------- 2. Modal konfirmasi hapus ---------- */
-    var deleteModal = document.getElementById('deleteModal');
+    /* ---------- 2. Modal konfirmasi ----------
+       Pemilik modal diisi dari atribut data-* pada tombol pemicu.
+       Daftar ini dipakai untuk hapus alat dan pengembalian alat. */
+    var konfirmasi = [
+        {
+            modal: 'deleteModal',
+            fields: [
+                { id: 'deleteKode', attr: 'data-delete-kode' },
+                { id: 'deleteItem', attr: 'data-delete-name' }
+            ]
+        },
+        {
+            modal: 'kembaliModal',
+            fields: [
+                { id: 'kembaliId', attr: 'data-kembali-id' },
+                { id: 'kembaliItem', attr: 'data-kembali-name' },
+                { id: 'kembaliPeminjam', attr: 'data-kembali-peminjam' }
+            ]
+        }
+    ];
 
-    if (deleteModal) {
-        deleteModal.addEventListener('show.bs.modal', function (event) {
-            var button = event.relatedTarget;
+    konfirmasi.forEach(function (pengaturan) {
+        var modal = document.getElementById(pengaturan.modal);
 
-            if (!button) {
+        if (!modal) {
+            return;
+        }
+
+        modal.addEventListener('show.bs.modal', function (event) {
+            var tombol = event.relatedTarget;
+
+            if (!tombol) {
                 return;
             }
 
-            var kodeField = document.getElementById('deleteKode');
-            var itemField = document.getElementById('deleteItem');
+            pengaturan.fields.forEach(function (field) {
+                var target = document.getElementById(field.id);
 
-            if (kodeField) {
-                kodeField.value = button.getAttribute('data-delete-kode') || '';
-            }
+                if (!target) {
+                    return;
+                }
 
-            if (itemField) {
-                itemField.textContent = button.getAttribute('data-delete-name') || '';
-            }
+                var nilai = tombol.getAttribute(field.attr) || '';
+
+                if (target.tagName === 'INPUT') {
+                    target.value = nilai;
+                } else {
+                    target.textContent = nilai;
+                }
+            });
         });
-    }
+    });
 
     /* ---------- 3. Tampilkan / sembunyikan password ---------- */
     var togglePassword = document.getElementById('togglePassword');
@@ -96,6 +125,15 @@
                 'aria-label',
                 show ? 'Sembunyikan password' : 'Tampilkan password'
             );
+        });
+    }
+
+    /* ---------- 4. Cetak laporan ---------- */
+    var btnCetak = document.getElementById('btnCetak');
+
+    if (btnCetak) {
+        btnCetak.addEventListener('click', function () {
+            window.print();
         });
     }
 }());

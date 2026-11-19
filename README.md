@@ -14,8 +14,9 @@ Tampilan memakai **Bootstrap 5.3.8** standar (card, table, form, alert, modal) d
 | Tambah Alat | Berfungsi, kode duplikat ditolak |
 | Edit Alat | Berfungsi, kode alat dikunci |
 | Hapus Alat | Berfungsi, memakai modal konfirmasi Bootstrap |
-| Peminjaman | Belum tersedia (halaman penjelasan) |
-| Laporan | Belum tersedia (halaman penjelasan) |
+| Peminjaman | Berfungsi — catat pinjam, daftar transaksi, kembalikan alat |
+| Pengembalian | Berfungsi — status alat otomatis kembali ke tersedia |
+| Laporan | Berfungsi — ringkasan, rekap per alat, filter tanggal, cetak |
 
 ## Teknologi
 
@@ -33,19 +34,18 @@ peminjaman_alat/                  <- folder aplikasi (root repo)
 ├── app/
 │   ├── controllers/              <- Login, Dashboard, Alat, Pinjam, Laporan
 │   ├── helpers/                  <- ui.php (escaping, saran kode), flash.php
-│   ├── models/                   <- UserModel, AlatModel
+│   ├── models/                   <- UserModel, AlatModel, PinjamModel
 │   └── views/
 │       ├── layout/layout.php     <- kerangka: sidebar kiri, alert, konten
-│       ├── partials/             <- coming_soon.php
 │       ├── login/  dashboard/  alat/  pinjam/  laporan/
 ├── aset/
-│   ├── css/style.css             <- penyesuaian kecil di atas Bootstrap
-│   ├── js/app.js                 <- pencarian tabel, modal hapus, lihat password
+│   ├── css/style.css             <- penyesuaian kecil + gaya cetak laporan
+│   ├── js/app.js                 <- pencarian tabel, modal konfirmasi, lihat password, cetak
 │   └── vendor/bootstrap/         <- Bootstrap 5.3.8 (lokal)
 └── data/
     ├── alat.json                 <- data alat
     ├── user.json                 <- data akun
-    ├── pinjam.json               <- rencana transaksi (belum dipakai)
+    ├── pinjam.json               <- data transaksi peminjaman
     └── .htaccess                 <- menolak akses langsung ke berkas data
 ```
 
@@ -93,7 +93,11 @@ index.php?page=alat
 index.php?page=alat&method=create
 index.php?page=alat&method=edit&kode_alat=A001
 index.php?page=pinjam
+index.php?page=pinjam&status=dipinjam
+index.php?page=pinjam&method=create
+index.php?page=pinjam&method=kembalikan     (POST, dari modal)
 index.php?page=laporan
+index.php?page=laporan&dari=2026-11-01&sampai=2026-11-30
 ```
 
 Alur request:
@@ -107,17 +111,34 @@ Alur request:
 
 - `alat.json` — `kode_alat`, `nama_alat`, `status` (`tersedia` / `dipinjam`).
 - `user.json` — akun login. Password masih teks biasa (lihat catatan).
-- `pinjam.json` — masih kosong, disiapkan untuk modul peminjaman.
+- `pinjam.json` — transaksi peminjaman beserta tanggal pinjam, tenggat, dan tanggal kembali.
 
 Penulisan data memakai berkas sementara lalu `rename()`, sehingga JSON tidak pernah setengah tertulis. Kode alat dinormalisasi ke huruf kapital dan divalidasi unik di model.
 
-Contoh:
+Contoh data alat:
 
 ```json
 [
   { "kode_alat": "A001", "nama_alat": "Laptop", "status": "tersedia" },
   { "kode_alat": "A002", "nama_alat": "Raket", "status": "dipinjam" },
   { "kode_alat": "A003", "nama_alat": "Kamera", "status": "tersedia" }
+]
+```
+
+Contoh transaksi peminjaman:
+
+```json
+[
+  {
+    "id_pinjam": "P001",
+    "kode_alat": "A002",
+    "nama_alat": "Raket",
+    "nama_peminjam": "Budi",
+    "tanggal_pinjam": "2026-11-19",
+    "tanggal_tenggat": "2026-11-22",
+    "tanggal_kembali": null,
+    "status": "dipinjam"
+  }
 ]
 ```
 
@@ -132,7 +153,9 @@ Contoh:
 | Status | `badge`, `text-bg-success` / `text-bg-warning` |
 | Formulir | `form-control`, `form-label`, `form-text`, `input-group` |
 | Notifikasi | `alert`, `alert-dismissible`, `btn-close` |
-| Konfirmasi hapus | `modal`, `modal-dialog`, `modal-content` |
+| Konfirmasi hapus / pengembalian | `modal`, `modal-dialog`, `modal-content` |
+| Formulir tanggal | `form-control` bertipe `date` |
+| Filter laporan | `form-control-sm`, `btn-group`, `btn-outline-secondary` |
 
 ### Tata letak menu
 
@@ -145,7 +168,8 @@ Menu memakai kelas `offcanvas-lg offcanvas-start` milik Bootstrap, sehingga tida
 
 ## Catatan Pengembangan
 
-- `PinjamController` dan `LaporanController` masih menampilkan halaman penjelasan; belum ada penyimpanan transaksi.
+- Saat alat dipinjam, `status` di `alat.json` ikut berubah menjadi `dipinjam`; saat dikembalikan, berubah lagi menjadi `tersedia`. Kedua perubahan dicatat terpisah karena JSON bukan database relasional.
+- Data `alat.json` awalnya berisi A002 berstatus `dipinjam` tanpa transaksi pendamping. Ini data contoh bawaan, bukan error; transaksi baru tetap bisa dicatat untuk alat lain.
 - Password masih berupa teks biasa. `UserModel::login()` sudah mendukung `password_hash()`, tetapi data perlu dimigrasikan lebih dulu.
 - Belum ada token CSRF pada formulir. Tambahkan bila aplikasi dipakai di luar lingkungan latihan.
 - `data/` sebaiknya tidak dapat diakses langsung lewat browser; berkas `.htaccess` disertakan untuk Apache.

@@ -153,6 +153,33 @@ class AlatModel
         return $this->write($sisa);
     }
 
+    /**
+     * Mengubah status alat. Dipakai modul peminjaman saat alat
+     * dipinjamkan ('dipinjam') atau dikembalikan ('tersedia').
+     */
+    public function setStatus(string $kode, string $status): bool
+    {
+        $kode = $this->normalizeKode($kode);
+        $alat = $this->getAll();
+        $ditemukan = false;
+
+        foreach ($alat as $index => $item) {
+            if ($this->normalizeKode((string) ($item['kode_alat'] ?? '')) !== $kode) {
+                continue;
+            }
+
+            $alat[$index]['status'] = $status;
+            $ditemukan = true;
+            break;
+        }
+
+        if (!$ditemukan) {
+            return false;
+        }
+
+        return $this->write($alat);
+    }
+
     /** Kode alat disimpan dalam huruf kapital tanpa spasi di tepi. */
     private function normalizeKode(string $kode): string
     {

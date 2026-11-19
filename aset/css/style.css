@@ -105,3 +105,27 @@
 .auth-card {
     max-width: 420px;
 }
+
+/* ---------- Cetak laporan ----------
+   Sembunyikan navigasi dan elemen yang hanya berguna di layar. */
+@media print {
+    .sidebar,
+    .app-content .navbar,
+    .no-print {
+        display: none !important;
+    }
+
+    .app-layout,
+    .app-content {
+        display: block;
+        background: #fff;
+    }
+
+    main.container-fluid {
+        padding: 0 !important;
+    }
+
+    .card {
+        break-inside: avoid;
+    }
+}
