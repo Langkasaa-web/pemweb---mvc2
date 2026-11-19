@@ -88,6 +88,9 @@ Lalu buka `http://localhost:8000`.
 
 Aplikasi di-deploy sebagai **Vercel Container** memakai FrankenPHP. Karena filesystem Vercel bersifat read-only, data JSON dan session disimpan di **Vercel Blob private**.
 
+**URL produksi:** https://peminjaman-alat-rho.vercel.app  
+Akun default tetap `admin` / `123`.
+
 Persiapan sekali saja:
 
 ```powershell
