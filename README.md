@@ -133,9 +133,9 @@ Contoh transaksi peminjaman:
     "id_pinjam": "P001",
     "kode_alat": "A002",
     "nama_alat": "Raket",
-    "nama_peminjam": "Budi",
-    "tanggal_pinjam": "2026-11-19",
-    "tanggal_tenggat": "2026-11-22",
+    "nama_peminjam": "Data awal",
+    "tanggal_pinjam": "2026-11-20",
+    "tanggal_tenggat": "2026-11-23",
     "tanggal_kembali": null,
     "status": "dipinjam"
   }
@@ -169,7 +169,7 @@ Menu memakai kelas `offcanvas-lg offcanvas-start` milik Bootstrap, sehingga tida
 ## Catatan Pengembangan
 
 - Saat alat dipinjam, `status` di `alat.json` ikut berubah menjadi `dipinjam`; saat dikembalikan, berubah lagi menjadi `tersedia`. Kedua perubahan dicatat terpisah karena JSON bukan database relasional.
-- Data `alat.json` awalnya berisi A002 berstatus `dipinjam` tanpa transaksi pendamping. Ini data contoh bawaan, bukan error; transaksi baru tetap bisa dicatat untuk alat lain.
+- Data awal A002 (Raket) berstatus `dipinjam` dan sudah punya transaksi pendamping `P001` di `pinjam.json`, sehingga muncul di halaman Peminjaman dan bisa dikembalikan. Jika status alat diubah manual tanpa membuat transaksi, aplikasi tidak dapat mendeteksinya; lakukan pencatatan lewat form Pinjam agar data tetap sinkron.
 - Password masih berupa teks biasa. `UserModel::login()` sudah mendukung `password_hash()`, tetapi data perlu dimigrasikan lebih dulu.
 - Belum ada token CSRF pada formulir. Tambahkan bila aplikasi dipakai di luar lingkungan latihan.
 - `data/` sebaiknya tidak dapat diakses langsung lewat browser; berkas `.htaccess` disertakan untuk Apache.
