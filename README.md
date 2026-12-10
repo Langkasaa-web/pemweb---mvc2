@@ -9,13 +9,13 @@ Tampilan memakai **Bootstrap 5.3.8** standar (card, table, form, alert, modal) d
 | Fitur | Status |
 | --- | --- |
 | Login & Logout | Berfungsi, session diperbarui saat login |
-| Dashboard | Total alat, jumlah tersedia/dipinjam, daftar alat terbaru |
-| Data Alat | Tabel dengan pencarian langsung dan aksi edit/hapus |
-| Tambah Alat | Berfungsi, kode duplikat ditolak |
-| Edit Alat | Berfungsi, kode alat dikunci |
-| Hapus Alat | Berfungsi, memakai modal konfirmasi Bootstrap |
-| Peminjaman | Berfungsi — catat pinjam, daftar transaksi, kembalikan alat |
-| Pengembalian | Berfungsi — status alat otomatis kembali ke tersedia |
+| Dashboard | Total unit alat, jumlah tersedia/dipinjam |
+| Data Alat | Tabel dengan pencarian, jumlah/dipinjam/tersedia, aksi edit/hapus |
+| Tambah Alat | Berfungsi, kode duplikat ditolak, jumlah unit wajib diisi |
+| Edit Alat | Berfungsi, kode dikunci, jumlah tidak boleh kurang dari unit yang dipinjam |
+| Hapus Alat | Berfungsi, ditolak bila alat masih dipinjam |
+| Peminjaman | Berfungsi — catat pinjam sebagian sesuai sisa stok |
+| Pengembalian | Berfungsi — sisa stok bertambah otomatis saat alat kembali |
 | Laporan | Berfungsi — ringkasan, rekap per alat, filter tanggal, cetak |
 
 ## Teknologi
@@ -154,9 +154,9 @@ Alur request:
 
 ## Penyimpanan Data
 
-- `alat.json` — `kode_alat`, `nama_alat`, `status` (`tersedia` / `dipinjam`).
+- `alat.json` — `kode_alat`, `nama_alat`, dan `jumlah` (total unit).
 - `user.json` — akun login. Password masih teks biasa (lihat catatan).
-- `pinjam.json` — transaksi peminjaman beserta tanggal pinjam, tenggat, dan tanggal kembali.
+- `pinjam.json` — transaksi peminjaman: `jumlah_pinjam`, tanggal pinjam, dan tanggal kembali.
 
 Semua model memanggil `ds_storage_read()` dan `ds_storage_write()` dari `app/helpers/storage.php`:
 
@@ -169,9 +169,9 @@ Contoh data alat:
 
 ```json
 [
-  { "kode_alat": "A001", "nama_alat": "Laptop", "status": "tersedia" },
-  { "kode_alat": "A002", "nama_alat": "Raket", "status": "tersedia" },
-  { "kode_alat": "A003", "nama_alat": "Kamera", "status": "tersedia" }
+  { "kode_alat": "A001", "nama_alat": "Laptop", "jumlah": 1 },
+  { "kode_alat": "A002", "nama_alat": "Raket", "jumlah": 3 },
+  { "kode_alat": "A003", "nama_alat": "Kamera", "jumlah": 2 }
 ]
 ```
 
@@ -184,8 +184,8 @@ Contoh transaksi peminjaman:
     "kode_alat": "A002",
     "nama_alat": "Raket",
     "nama_peminjam": "Data awal",
+    "jumlah_pinjam": 1,
     "tanggal_pinjam": "2026-11-20",
-    "tanggal_tenggat": "2026-11-23",
     "tanggal_kembali": "2026-11-20",
     "status": "kembali"
   }
@@ -218,8 +218,9 @@ Menu memakai kelas `offcanvas-lg offcanvas-start` milik Bootstrap, sehingga tida
 
 ## Catatan Pengembangan
 
-- Saat alat dipinjam, `status` di `alat.json` ikut berubah menjadi `dipinjam`; saat dikembalikan, berubah lagi menjadi `tersedia`. Kedua perubahan dicatat terpisah karena JSON bukan database relasional.
-- Status alat dan transaksi harus sinkron. Jika status diubah manual di `alat.json` tanpa membuat transaksi, aplikasi tidak dapat mendeteksinya; lakukan pencatatan lewat form Pinjam/Kembalikan.
+- Ketersediaan alat dihitung dari transaksi aktif di `pinjam.json`: sisa = `jumlah` alat − total `jumlah_pinjam` transaksi berstatus `dipinjam`. `alat.json` tidak lagi menyimpan status.
+- Satu transaksi dapat meminjam sebagian unit, dan beberapa transaksi boleh berjalan bersamaan selama sisa stok mencukupi. Pengembalian menandai seluruh `jumlah_pinjam` transaksi sebagai kembali.
+- Data lama tanpa `jumlah` atau `jumlah_pinjam` otomatis dianggap 1 unit.
 - Password masih berupa teks biasa. `UserModel::login()` sudah mendukung `password_hash()`, tetapi data perlu dimigrasikan lebih dulu.
 - Belum ada token CSRF pada formulir. Tambahkan bila aplikasi dipakai di luar lingkungan latihan.
 - `data/` sebaiknya tidak dapat diakses langsung lewat browser. Apache memakai `.htaccess`; Vercel memakai aturan `respond @internal 404` di `Caddyfile`.

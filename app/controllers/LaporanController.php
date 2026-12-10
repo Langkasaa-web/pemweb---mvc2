@@ -33,23 +33,19 @@ class LaporanController
             'total' => count($data),
             'dipinjam' => 0,
             'kembali' => 0,
-            'terlambat' => 0,
         ];
 
-        // Rekap per alat: total transaksi dan berapa yang belum kembali.
+        // Rekap per alat: transaksi, unit, dan unit yang belum kembali.
         $rekapAlat = [];
 
         foreach ($data as $item) {
             $status = (string) ($item['status'] ?? '');
+            $qty = max(1, (int) ($item['jumlah_pinjam'] ?? 1));
 
             if ($status === 'kembali') {
-                $ringkasan['kembali']++;
+                $ringkasan['kembali'] += $qty;
             } else {
-                $ringkasan['dipinjam']++;
-            }
-
-            if (ds_terlambat($item, $hariIni)) {
-                $ringkasan['terlambat']++;
+                $ringkasan['dipinjam'] += $qty;
             }
 
             $kode = (string) ($item['kode_alat'] ?? '-');
@@ -59,14 +55,16 @@ class LaporanController
                     'kode_alat' => $kode,
                     'nama_alat' => (string) ($item['nama_alat'] ?? ''),
                     'total' => 0,
+                    'unit' => 0,
                     'dipinjam' => 0,
                 ];
             }
 
             $rekapAlat[$kode]['total']++;
+            $rekapAlat[$kode]['unit'] += $qty;
 
             if ($status !== 'kembali') {
-                $rekapAlat[$kode]['dipinjam']++;
+                $rekapAlat[$kode]['dipinjam'] += $qty;
             }
         }
 

@@ -1,11 +1,14 @@
 <?php
-$status = $alat['status'] ?? 'tersedia';
+$jumlahUnit = (int) ($alat['jumlah'] ?? 1);
+$dipinjamUnit = (int) ($dipinjamUnit ?? 0);
+$sisaUnit = (int) ($sisaUnit ?? max(0, $jumlahUnit - $dipinjamUnit));
+$status = $sisaUnit > 0 ? 'tersedia' : 'habis';
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
         <h1 class="h3 mb-1">Edit Data Alat</h1>
-        <p class="text-body-secondary mb-0">Perbarui nama alat. Kode alat dikunci agar data tetap konsisten.</p>
+        <p class="text-body-secondary mb-0">Perbarui nama dan jumlah unit. Kode alat dikunci agar data tetap konsisten.</p>
     </div>
 
     <a href="index.php?page=alat" class="btn btn-outline-secondary">Kembali</a>
@@ -37,7 +40,7 @@ $status = $alat['status'] ?? 'tersedia';
                         <div class="form-text" id="kode_hint">Kode tidak dapat diubah.</div>
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label class="form-label" for="nama_alat">Nama alat</label>
                         <input type="text"
                                class="form-control"
@@ -47,6 +50,24 @@ $status = $alat['status'] ?? 'tersedia';
                                maxlength="80"
                                required
                                autocomplete="off">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="jumlah">Jumlah unit</label>
+                        <input type="number"
+                               class="form-control"
+                               id="jumlah"
+                               name="jumlah"
+                               value="<?= ds_e($jumlahUnit) ?>"
+                               min="<?= max(1, $dipinjamUnit) ?>"
+                               step="1"
+                               inputmode="numeric"
+                               required>
+                        <div class="form-text">
+                            Sedang dipinjam: <strong><?= $dipinjamUnit ?></strong> unit &middot;
+                            tersedia: <strong><?= $sisaUnit ?></strong> unit.
+                            Jumlah tidak boleh kurang dari yang sedang dipinjam.
+                        </div>
                     </div>
 
                     <div class="d-flex align-items-center gap-2">

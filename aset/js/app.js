@@ -136,4 +136,35 @@
             window.print();
         });
     }
+
+    /* ---------- 5. Batas jumlah pinjam sesuai sisa stok ---------- */
+    var stokSelect = document.getElementById('kode_alat');
+    var stokInput = document.getElementById('jumlah_pinjam');
+    var stokInfo = document.getElementById('sisaInfo');
+
+    if (stokSelect && stokInput) {
+        var syncStok = function () {
+            var opsi = stokSelect.options[stokSelect.selectedIndex];
+            var sisa = opsi ? parseInt(opsi.getAttribute('data-sisa'), 10) : 0;
+
+            if (!isFinite(sisa) || sisa < 0) {
+                sisa = 0;
+            }
+
+            stokInput.max = String(sisa > 0 ? sisa : 1);
+
+            if (stokInfo) {
+                stokInfo.textContent = sisa > 0
+                    ? 'Sisa stok alat terpilih: ' + sisa + ' unit.'
+                    : 'Pilih alat untuk melihat sisa stok.';
+            }
+
+            if (sisa > 0 && parseInt(stokInput.value, 10) > sisa) {
+                stokInput.value = String(sisa);
+            }
+        };
+
+        stokSelect.addEventListener('change', syncStok);
+        syncStok();
+    }
 }());

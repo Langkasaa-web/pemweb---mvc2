@@ -2,12 +2,13 @@
 $saranKode = $saranKode ?? 'A001';
 $kodeTerisi = $_POST['kode_alat'] ?? '';
 $namaTerisi = $_POST['nama_alat'] ?? '';
+$jumlahTerisi = $_POST['jumlah'] ?? 1;
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
         <h1 class="h3 mb-1">Tambah Alat</h1>
-        <p class="text-body-secondary mb-0">Daftarkan satu alat baru. Status awal otomatis diset sebagai tersedia.</p>
+        <p class="text-body-secondary mb-0">Daftarkan alat baru beserta jumlah unit yang tersedia.</p>
     </div>
 
     <a href="index.php?page=alat" class="btn btn-outline-secondary">Kembali</a>
@@ -48,6 +49,20 @@ $namaTerisi = $_POST['nama_alat'] ?? '';
                                required
                                autocomplete="off">
                         <div class="form-text">Gunakan nama yang mudah dikenali saat pencarian.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label" for="jumlah">Jumlah unit</label>
+                        <input type="number"
+                               class="form-control"
+                               id="jumlah"
+                               name="jumlah"
+                               value="<?= ds_e($jumlahTerisi) ?>"
+                               min="1"
+                               step="1"
+                               inputmode="numeric"
+                               required>
+                        <div class="form-text">Berapa unit alat ini yang bisa dipinjam.</div>
                     </div>
 
                     <div class="d-flex align-items-center gap-2">

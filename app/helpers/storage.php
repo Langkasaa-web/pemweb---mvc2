@@ -122,6 +122,48 @@ function ds_storage_write(string $nama, string $isi): bool
     return $hasil !== null;
 }
 
+/**
+ * Kunci eksklusif untuk operasi baca-ubah-tulis pada satu berkas data.
+ * Lokal: flock pada berkas <nama>.lock. Di Vercel Blob tidak ada kunci
+ * lintas instance, jadi mengembalikan null dan operasi berjalan tanpa kunci.
+ */
+function ds_storage_lock(string $nama)
+{
+    if (!ds_storage_nama_valid($nama) || ds_storage_is_blob()) {
+        return null;
+    }
+
+    $path = ds_storage_path_lokal($nama . '.lock');
+    $dir = dirname($path);
+
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
+        return null;
+    }
+
+    $handle = @fopen($path, 'c');
+
+    if ($handle === false) {
+        return null;
+    }
+
+    if (!@flock($handle, LOCK_EX)) {
+        @fclose($handle);
+
+        return null;
+    }
+
+    return $handle;
+}
+
+/** Melepas kunci dari ds_storage_lock(). Aman dipanggil dengan null. */
+function ds_storage_unlock($handle): void
+{
+    if (is_resource($handle)) {
+        @flock($handle, LOCK_UN);
+        @fclose($handle);
+    }
+}
+
 /** Hapus satu objek (dipakai session handler). */
 function ds_storage_delete(string $nama): bool
 {

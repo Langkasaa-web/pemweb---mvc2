@@ -57,7 +57,9 @@ $jumlahAlat = count($daftarAlat);
                         <th scope="col" style="width: 60px">No</th>
                         <th scope="col">Kode</th>
                         <th scope="col">Nama alat</th>
-                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Jumlah</th>
+                        <th scope="col" class="text-end">Dipinjam</th>
+                        <th scope="col" class="text-end">Tersedia</th>
                         <th scope="col" class="text-end">Aksi</th>
                     </tr>
                 </thead>
@@ -65,13 +67,20 @@ $jumlahAlat = count($daftarAlat);
                 <tbody>
                     <?php $no = 1; ?>
                     <?php foreach ($daftarAlat as $alat) : ?>
+                        <?php
+                        $jumlahUnit = (int) ($alat['jumlah'] ?? 0);
+                        $dipinjamUnit = (int) ($alat['dipinjam'] ?? 0);
+                        $sisaUnit = (int) ($alat['sisa'] ?? max(0, $jumlahUnit - $dipinjamUnit));
+                        ?>
                         <tr data-row>
                             <td class="text-body-secondary"><?= $no++ ?></td>
                             <td><span class="font-monospace"><?= ds_e($alat['kode_alat'] ?? '') ?></span></td>
                             <td><?= ds_e($alat['nama_alat'] ?? '') ?></td>
-                            <td>
-                                <span class="badge text-bg-<?= ($alat['status'] ?? '') === 'tersedia' ? 'success' : 'warning' ?>">
-                                    <?= ds_e($alat['status'] ?? '-') ?>
+                            <td class="text-end"><?= $jumlahUnit ?></td>
+                            <td class="text-end"><?= $dipinjamUnit ?></td>
+                            <td class="text-end">
+                                <span class="badge text-bg-<?= $sisaUnit > 0 ? 'success' : 'warning' ?>">
+                                    <?= $sisaUnit ?>
                                 </span>
                             </td>
                             <td class="text-end table-actions">
@@ -93,7 +102,7 @@ $jumlahAlat = count($daftarAlat);
                     <?php endforeach; ?>
 
                     <tr id="noResults" hidden>
-                        <td colspan="5" class="text-center text-body-secondary py-4">
+                        <td colspan="7" class="text-center text-body-secondary py-4">
                             Tidak ada alat yang cocok dengan pencarian.
                         </td>
                     </tr>

@@ -30,6 +30,28 @@ if (!function_exists('ds_str')) {
     }
 }
 
+if (!function_exists('ds_int')) {
+    /**
+     * Membaca bilangan bulat dari array superglobal.
+     * Nilai kosong, negatif, atau bukan angka dianggap tidak valid
+     * dan mengembalikan $min. Dipakai untuk jumlah unit/stok.
+     */
+    function ds_int(array $source, string $key, int $min = 0, int $max = PHP_INT_MAX): int
+    {
+        $value = $source[$key] ?? '';
+
+        if (is_int($value)) {
+            $angka = $value;
+        } elseif (is_string($value) && ctype_digit($value)) {
+            $angka = (int) $value;
+        } else {
+            return $min;
+        }
+
+        return max($min, min($max, $angka));
+    }
+}
+
 if (!function_exists('ds_next_code')) {
     /**
      * Menebak kode alat berikutnya dari pola A001, A002, ...
@@ -102,32 +124,4 @@ if (!function_exists('ds_tanggal')) {
     }
 }
 
-if (!function_exists('ds_selisih_hari')) {
-    /**
-     * Jumlah hari dari $dari ke $ke.
-     * Hasil positif berarti $ke lebih baru, negatif berarti sebaliknya.
-     */
-    function ds_selisih_hari(string $dari, string $ke): int
-    {
-        $awal = strtotime($dari);
-        $akhir = strtotime($ke);
 
-        if ($awal === false || $akhir === false) {
-            return 0;
-        }
-
-        return (int) floor(($akhir - $awal) / 86400);
-    }
-}
-
-if (!function_exists('ds_terlambat')) {
-    /** Apakah transaksi masih berjalan tetapi sudah melewati tenggat. */
-    function ds_terlambat(array $transaksi, string $hariIni): bool
-    {
-        $tenggat = (string) ($transaksi['tanggal_tenggat'] ?? '');
-
-        return ($transaksi['status'] ?? '') === 'dipinjam'
-            && ds_valid_tanggal($tenggat)
-            && $tenggat < $hariIni;
-    }
-}

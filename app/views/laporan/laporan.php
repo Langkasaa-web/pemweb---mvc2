@@ -1,6 +1,6 @@
 <?php
 $laporan = $data ?? [];
-$ringkas = $ringkasan ?? ['total' => 0, 'dipinjam' => 0, 'kembali' => 0, 'terlambat' => 0];
+$ringkas = $ringkasan ?? ['total' => 0, 'dipinjam' => 0, 'kembali' => 0];
 $perAlat = $rekapAlat ?? [];
 $dari = $dari ?? '';
 $sampai = $sampai ?? '';
@@ -56,7 +56,7 @@ $adaFilter = $dari !== '' || $sampai !== '';
 
 <!-- Ringkasan -->
 <div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg-4">
         <div class="card h-100">
             <div class="card-body">
                 <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Total transaksi</p>
@@ -65,29 +65,20 @@ $adaFilter = $dari !== '' || $sampai !== '';
         </div>
     </div>
 
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg-4">
         <div class="card h-100">
             <div class="card-body">
-                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Sedang dipinjam</p>
+                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Unit sedang dipinjam</p>
                 <p class="stat-value text-warning mb-0"><?= (int) $ringkas['dipinjam'] ?></p>
             </div>
         </div>
     </div>
 
-    <div class="col-6 col-lg-3">
+    <div class="col-6 col-lg-4">
         <div class="card h-100">
             <div class="card-body">
-                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Sudah kembali</p>
+                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Unit sudah kembali</p>
                 <p class="stat-value text-success mb-0"><?= (int) $ringkas['kembali'] ?></p>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-6 col-lg-3">
-        <div class="card h-100">
-            <div class="card-body">
-                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Terlambat</p>
-                <p class="stat-value text-danger mb-0"><?= (int) $ringkas['terlambat'] ?></p>
             </div>
         </div>
     </div>
@@ -118,8 +109,9 @@ $adaFilter = $dari !== '' || $sampai !== '';
                         <tr>
                             <th scope="col">Kode</th>
                             <th scope="col">Nama alat</th>
-                            <th scope="col" class="text-end">Total pinjam</th>
-                            <th scope="col" class="text-end">Belum kembali</th>
+                            <th scope="col" class="text-end">Transaksi</th>
+                            <th scope="col" class="text-end">Total unit</th>
+                            <th scope="col" class="text-end">Unit belum kembali</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -128,6 +120,7 @@ $adaFilter = $dari !== '' || $sampai !== '';
                                 <td><span class="font-monospace"><?= ds_e($item['kode_alat'] ?? '') ?></span></td>
                                 <td><?= ds_e($item['nama_alat'] ?? '') ?></td>
                                 <td class="text-end"><?= (int) ($item['total'] ?? 0) ?></td>
+                                <td class="text-end"><?= (int) ($item['unit'] ?? 0) ?></td>
                                 <td class="text-end"><?= (int) ($item['dipinjam'] ?? 0) ?></td>
                             </tr>
                         <?php endforeach; ?>
@@ -151,9 +144,9 @@ $adaFilter = $dari !== '' || $sampai !== '';
                     <tr>
                         <th scope="col">Id</th>
                         <th scope="col">Alat</th>
+                        <th scope="col" class="text-end">Jumlah</th>
                         <th scope="col">Peminjam</th>
                         <th scope="col">Dipinjam</th>
-                        <th scope="col">Tenggat</th>
                         <th scope="col">Dikembalikan</th>
                         <th scope="col" class="text-end">Keterangan</th>
                     </tr>
@@ -163,7 +156,6 @@ $adaFilter = $dari !== '' || $sampai !== '';
                     <?php foreach ($laporan as $item) : ?>
                         <?php
                         $status = (string) ($item['status'] ?? 'dipinjam');
-                        $telat = ds_terlambat($item, $hariIni);
                         ?>
                         <tr>
                             <td><span class="font-monospace"><?= ds_e($item['id_pinjam'] ?? '') ?></span></td>
@@ -173,14 +165,12 @@ $adaFilter = $dari !== '' || $sampai !== '';
                                     <?= ds_e($item['kode_alat'] ?? '') ?>
                                 </span>
                             </td>
+                            <td class="text-end"><?= max(1, (int) ($item['jumlah_pinjam'] ?? 1)) ?></td>
                             <td><?= ds_e($item['nama_peminjam'] ?? '') ?></td>
                             <td><?= ds_e(ds_tanggal($item['tanggal_pinjam'] ?? null)) ?></td>
-                            <td><?= ds_e(ds_tanggal($item['tanggal_tenggat'] ?? null)) ?></td>
                             <td><?= ds_e(ds_tanggal($item['tanggal_kembali'] ?? null)) ?></td>
                             <td class="text-end">
-                                <?php if ($telat) : ?>
-                                    <span class="badge text-bg-danger">terlambat</span>
-                                <?php elseif ($status === 'kembali') : ?>
+                                <?php if ($status === 'kembali') : ?>
                                     <span class="badge text-bg-success">kembali</span>
                                 <?php else : ?>
                                     <span class="badge text-bg-warning">dipinjam</span>

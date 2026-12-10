@@ -2,13 +2,12 @@
 $tersedia = $alatTersedia ?? [];
 $saranId = $saranId ?? 'P001';
 $hariIni = $hariIni ?? ds_hari_ini();
-$tenggatAwal = $tenggatAwal ?? $hariIni;
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
         <h1 class="h3 mb-1">Catat Peminjaman</h1>
-        <p class="text-body-secondary mb-0">Pilih alat yang tersedia, lalu isi peminjam dan tenggat pengembalian.</p>
+        <p class="text-body-secondary mb-0">Pilih alat yang tersedia, lalu isi peminjam dan tanggal pinjam.</p>
     </div>
 
     <a href="index.php?page=pinjam" class="btn btn-outline-secondary">Kembali</a>
@@ -47,15 +46,30 @@ $tenggatAwal = $tenggatAwal ?? $hariIni;
                             <select class="form-select" id="kode_alat" name="kode_alat" required>
                                 <option value="" selected disabled>Pilih alat&hellip;</option>
                                 <?php foreach ($tersedia as $item) : ?>
-                                    <option value="<?= ds_e($item['kode_alat'] ?? '') ?>">
-                                        <?= ds_e(($item['kode_alat'] ?? '') . ' — ' . ($item['nama_alat'] ?? '')) ?>
+                                    <option value="<?= ds_e($item['kode_alat'] ?? '') ?>"
+                                            data-sisa="<?= (int) ($item['sisa'] ?? 0) ?>">
+                                        <?= ds_e(($item['kode_alat'] ?? '') . ' — ' . ($item['nama_alat'] ?? '') . ' (sisa ' . (int) ($item['sisa'] ?? 0) . ')') ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
                             <div class="form-text">
-                                Hanya alat berstatus tersedia yang dapat dipinjam.
+                                Hanya alat yang masih punya sisa stok.
                                 <?= count($tersedia) ?> alat tersedia saat ini.
                             </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="jumlah_pinjam">Jumlah pinjam</label>
+                            <input type="number"
+                                   class="form-control"
+                                   id="jumlah_pinjam"
+                                   name="jumlah_pinjam"
+                                   value="1"
+                                   min="1"
+                                   step="1"
+                                   inputmode="numeric"
+                                   required>
+                            <div class="form-text" id="sisaInfo" aria-live="polite">Pilih alat untuk melihat sisa stok.</div>
                         </div>
 
                         <div class="mb-3">
@@ -71,32 +85,20 @@ $tenggatAwal = $tenggatAwal ?? $hariIni;
                             <div class="form-text">Nama orang yang membawa alat.</div>
                         </div>
 
-                        <div class="row">
-                            <div class="col-sm-6 mb-3">
-                                <label class="form-label" for="tanggal_pinjam">Tanggal pinjam</label>
-                                <input type="date"
-                                       class="form-control"
-                                       id="tanggal_pinjam"
-                                       name="tanggal_pinjam"
-                                       value="<?= ds_e($hariIni) ?>"
-                                       required>
-                            </div>
-
-                            <div class="col-sm-6 mb-3">
-                                <label class="form-label" for="tanggal_tenggat">Tenggat kembali</label>
-                                <input type="date"
-                                       class="form-control"
-                                       id="tanggal_tenggat"
-                                       name="tanggal_tenggat"
-                                       value="<?= ds_e($tenggatAwal) ?>"
-                                       required>
-                            </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="tanggal_pinjam">Tanggal pinjam</label>
+                            <input type="date"
+                                   class="form-control"
+                                   id="tanggal_pinjam"
+                                   name="tanggal_pinjam"
+                                   value="<?= ds_e($hariIni) ?>"
+                                   required>
                         </div>
 
                         <div class="alert alert-light border small mb-4" role="note">
                             Transaksi akan dicatat sebagai
                             <span class="font-monospace fw-semibold"><?= ds_e($saranId) ?></span>,
-                            dan status alat otomatis berubah menjadi <strong>dipinjam</strong>.
+                            dan sisa stok alat otomatis berkurang.
                         </div>
 
                         <div class="d-flex align-items-center gap-2">

@@ -2,6 +2,7 @@
 
 require_once dirname(__DIR__) . '/models/UserModel.php';
 require_once dirname(__DIR__) . '/models/AlatModel.php';
+require_once dirname(__DIR__) . '/models/PinjamModel.php';
 require_once dirname(__DIR__) . '/helpers/ui.php';
 
 class LoginController
@@ -63,10 +64,21 @@ class LoginController
     private function render(?string $pesan = null, string $username = ''): void
     {
         $model = new AlatModel();
+        $pinjam = new PinjamModel();
 
-        $jumlahAlat = $model->getJumlah();
-        $jumlahTersedia = $model->getJumlahTersedia();
-        $jumlahDipinjam = $model->getJumlahDipinjam();
+        $dipakai = $pinjam->jumlahDipinjamPerAlat();
+        $jumlahAlat = 0;
+        $jumlahTersedia = 0;
+        $jumlahDipinjam = 0;
+
+        foreach ($model->getAll() as $item) {
+            $total = (int) ($item['jumlah'] ?? 0);
+            $keluar = (int) ($dipakai[$item['kode_alat'] ?? ''] ?? 0);
+
+            $jumlahAlat += $total;
+            $jumlahDipinjam += $keluar;
+            $jumlahTersedia += max(0, $total - $keluar);
+        }
 
         require_once dirname(__DIR__) . '/views/login/login.php';
     }

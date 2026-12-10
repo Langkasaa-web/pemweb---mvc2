@@ -11,7 +11,6 @@ class PinjamController
     public function index(): void
     {
         $pinjam = new PinjamModel();
-        $hariIni = ds_hari_ini();
 
         $filterStatus = ds_str($_GET, 'status');
 
@@ -30,9 +29,18 @@ class PinjamController
         // Urutan tampil: transaksi terbaru di atas.
         $data = array_reverse($data);
 
-        $jumlahAktif = count($pinjam->getAktif());
-        $jumlahTerlambat = $pinjam->getJumlahTerlambat($hariIni);
-        $jumlahKembali = count($semua) - $jumlahAktif;
+        $jumlahAktif = 0;
+        $jumlahKembali = 0;
+
+        foreach ($semua as $item) {
+            $qty = max(1, (int) ($item['jumlah_pinjam'] ?? 1));
+
+            if (($item['status'] ?? '') === 'kembali') {
+                $jumlahKembali += $qty;
+            } else {
+                $jumlahAktif += $qty;
+            }
+        }
 
         $pageTitle = 'Peminjaman';
         $content = dirname(__DIR__) . '/views/pinjam/data_pinjam.php';
@@ -45,19 +53,29 @@ class PinjamController
         $alat = new AlatModel();
         $pinjam = new PinjamModel();
 
-        $alatTersedia = $alat->getTersedia();
+        // Hanya alat yang masih punya sisa stok yang bisa dipilih.
+        $dipakai = $pinjam->jumlahDipinjamPerAlat();
+        $alatTersedia = [];
+
+        foreach ($alat->getAll() as $item) {
+            $kode = (string) ($item['kode_alat'] ?? '');
+            $sisa = (int) ($item['jumlah'] ?? 0) - ($dipakai[$kode] ?? 0);
+
+            if ($sisa > 0) {
+                $item['sisa'] = $sisa;
+                $alatTersedia[] = $item;
+            }
+        }
+
         $saranId = $pinjam->nextId();
         $hariIni = ds_hari_ini();
-
-        // Default tenggat: tiga hari setelah tanggal pinjam.
-        $tenggatAwal = date('Y-m-d', strtotime($hariIni . ' +3 days'));
 
         $pageTitle = 'Catat Peminjaman';
         $content = dirname(__DIR__) . '/views/pinjam/tambah_pinjam.php';
         require_once dirname(__DIR__) . '/views/layout/layout.php';
     }
 
-    /** Menyimpan peminjaman baru lalu menandai alat sebagai dipinjam. */
+    /** Menyimpan peminjaman baru bila stok dan tanggalnya valid. */
     public function save(): void
     {
         if (!$this->isPost()) {
@@ -67,20 +85,26 @@ class PinjamController
         $kode = ds_str($_POST, 'kode_alat');
         $peminjam = ds_str($_POST, 'nama_peminjam');
         $tanggalPinjam = ds_str($_POST, 'tanggal_pinjam');
-        $tanggalTenggat = ds_str($_POST, 'tanggal_tenggat');
+        $jumlahPinjam = ds_int($_POST, 'jumlah_pinjam', 0, 100000);
+        $hariIni = ds_hari_ini();
 
         if ($kode === '' || $peminjam === '') {
             ds_flash_set('error', 'Alat dan nama peminjam wajib diisi.');
             $this->redirect('index.php?page=pinjam&method=create');
         }
 
-        if (!ds_valid_tanggal($tanggalPinjam) || !ds_valid_tanggal($tanggalTenggat)) {
-            ds_flash_set('error', 'Tanggal pinjam dan tenggat harus diisi dengan benar.');
+        if ($jumlahPinjam < 1) {
+            ds_flash_set('error', 'Jumlah pinjam minimal 1 unit.');
             $this->redirect('index.php?page=pinjam&method=create');
         }
 
-        if ($tanggalTenggat < $tanggalPinjam) {
-            ds_flash_set('error', 'Tanggal tenggat tidak boleh lebih awal dari tanggal pinjam.');
+        if (!ds_valid_tanggal($tanggalPinjam)) {
+            ds_flash_set('error', 'Tanggal pinjam harus diisi dengan benar.');
+            $this->redirect('index.php?page=pinjam&method=create');
+        }
+
+        if ($tanggalPinjam > $hariIni) {
+            ds_flash_set('error', 'Tanggal pinjam tidak boleh di masa depan.');
             $this->redirect('index.php?page=pinjam&method=create');
         }
 
@@ -92,34 +116,34 @@ class PinjamController
             $this->redirect('index.php?page=pinjam&method=create');
         }
 
-        if (($item['status'] ?? '') !== 'tersedia') {
-            ds_flash_set('error', 'Alat "' . ($item['nama_alat'] ?? $kode) . '" sedang dipinjam.');
+        $pinjam = new PinjamModel();
+        $sisa = $pinjam->getSisaStok((string) ($item['kode_alat'] ?? $kode));
+
+        if ($jumlahPinjam > $sisa) {
+            ds_flash_set('error', 'Stok "' . ($item['nama_alat'] ?? $kode) . '" tidak cukup. Sisa ' . $sisa . ' unit.');
             $this->redirect('index.php?page=pinjam&method=create');
         }
 
         $namaAlat = (string) ($item['nama_alat'] ?? '');
-        $pinjam = new PinjamModel();
 
         $tercatat = $pinjam->save([
             'kode_alat' => $kode,
             'nama_alat' => $namaAlat,
             'nama_peminjam' => $peminjam,
+            'jumlah_pinjam' => $jumlahPinjam,
             'tanggal_pinjam' => $tanggalPinjam,
-            'tanggal_tenggat' => $tanggalTenggat,
         ]);
 
         if (!$tercatat) {
-            ds_flash_set('error', 'Peminjaman gagal dicatat. Periksa isian lalu coba lagi.');
+            ds_flash_set('error', 'Peminjaman gagal dicatat. Stok mungkin sudah berubah; periksa isian lalu coba lagi.');
             $this->redirect('index.php?page=pinjam&method=create');
         }
 
-        $alat->setStatus($kode, 'dipinjam');
-
-        ds_flash_set('success', 'Alat "' . $namaAlat . '" dipinjamkan kepada ' . $peminjam . '.');
+        ds_flash_set('success', $jumlahPinjam . ' unit "' . $namaAlat . '" dipinjamkan kepada ' . $peminjam . '.');
         $this->redirect('index.php?page=pinjam');
     }
 
-    /** Menandai alat sudah dikembalikan dan mengembalikan statusnya. */
+    /** Menandai transaksi selesai; stok alat otomatis kembali tersedia. */
     public function kembalikan(): void
     {
         if (!$this->isPost()) {
@@ -147,19 +171,10 @@ class PinjamController
             $this->redirect('index.php?page=pinjam');
         }
 
-        // Alat kembali tersedia. Bila alatnya sudah dihapus, lewati saja
-        // karena transaksinya sendiri tetap tercatat.
-        $alat = new AlatModel();
-        $alat->setStatus((string) ($transaksi['kode_alat'] ?? ''), 'tersedia');
+        $jumlah = max(1, (int) ($transaksi['jumlah_pinjam'] ?? 1));
 
-        $pesan = 'Alat "' . ($transaksi['nama_alat'] ?? '') . '" sudah dikembalikan oleh '
+        $pesan = $jumlah . ' unit "' . ($transaksi['nama_alat'] ?? '') . '" sudah dikembalikan oleh '
             . ($transaksi['nama_peminjam'] ?? '') . '.';
-
-        $tenggat = (string) ($transaksi['tanggal_tenggat'] ?? '');
-
-        if (ds_valid_tanggal($tenggat) && $hariIni > $tenggat) {
-            $pesan .= ' Terlambat ' . ds_selisih_hari($tenggat, $hariIni) . ' hari.';
-        }
 
         ds_flash_set('success', $pesan);
         $this->redirect('index.php?page=pinjam');

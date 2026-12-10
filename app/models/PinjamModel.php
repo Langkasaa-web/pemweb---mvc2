@@ -1,6 +1,7 @@
 <?php
 
 require_once dirname(__DIR__) . '/helpers/ui.php';
+require_once __DIR__ . '/AlatModel.php';
 
 /**
  * Model transaksi peminjaman.
@@ -9,7 +10,10 @@ require_once dirname(__DIR__) . '/helpers/ui.php';
  */
 class PinjamModel
 {
-    /** Mengambil seluruh transaksi apa adanya (urutan penyimpanan). */
+    /**
+     * Mengambil seluruh transaksi (urutan penyimpanan).
+     * Transaksi lama tanpa "jumlah_pinjam" dianggap meminjam 1 unit.
+     */
     public function getAll(): array
     {
         $isi = ds_storage_read('pinjam.json');
@@ -20,7 +24,61 @@ class PinjamModel
 
         $data = json_decode($isi, true);
 
-        return is_array($data) ? $data : [];
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $hasil = [];
+
+        foreach ($data as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $item['kode_alat'] = $this->normalizeKode((string) ($item['kode_alat'] ?? ''));
+            $item['jumlah_pinjam'] = $this->qty($item);
+
+            if (!isset($item['status']) || !is_string($item['status'])) {
+                $item['status'] = 'dipinjam';
+            }
+
+            $hasil[] = $item;
+        }
+
+        return $hasil;
+    }
+
+    /** Total unit yang sedang dipinjam per kode alat. */
+    public function jumlahDipinjamPerAlat(): array
+    {
+        $map = [];
+
+        foreach ($this->getAktif() as $item) {
+            $kode = $this->normalizeKode((string) ($item['kode_alat'] ?? ''));
+
+            if ($kode === '') {
+                continue;
+            }
+
+            $map[$kode] = ($map[$kode] ?? 0) + $this->qty($item);
+        }
+
+        return $map;
+    }
+
+    /** Sisa stok satu alat = jumlah unit - yang sedang dipinjam. */
+    public function getSisaStok(string $kode): int
+    {
+        $kode = $this->normalizeKode($kode);
+        $alat = (new AlatModel())->find($kode);
+
+        if ($alat === null) {
+            return 0;
+        }
+
+        $dipakai = $this->jumlahDipinjamPerAlat()[$kode] ?? 0;
+
+        return max(0, (int) ($alat['jumlah'] ?? 0) - $dipakai);
     }
 
     /** Transaksi yang masih berjalan (alat belum dikembalikan). */
@@ -57,20 +115,6 @@ class PinjamModel
         return null;
     }
 
-    /** Menghitung transaksi aktif yang sudah melewati tenggat. */
-    public function getJumlahTerlambat(string $hariIni): int
-    {
-        $jumlah = 0;
-
-        foreach ($this->getAktif() as $item) {
-            if (ds_terlambat($item, $hariIni)) {
-                $jumlah++;
-            }
-        }
-
-        return $jumlah;
-    }
-
     /** Saran id berikutnya dengan pola P001, P002, ... */
     public function nextId(): string
     {
@@ -87,45 +131,61 @@ class PinjamModel
 
     /**
      * Mencatat peminjaman baru.
-     * Mengembalikan false bila data tidak lengkap, tenggat lebih awal
-     * dari tanggal pinjam, atau alat masih dipinjam orang lain.
+     * Ditolak bila data tidak lengkap, tanggal tidak masuk akal, alat
+     * tidak ada, atau jumlah pinjam melebihi sisa stok. Baca-ubah-tulis
+     * dikunci agar dua peminjaman bersamaan tidak saling menimpa.
      */
     public function save(array $data): bool
     {
         $kode = $this->normalizeKode((string) ($data['kode_alat'] ?? ''));
         $peminjam = trim((string) ($data['nama_peminjam'] ?? ''));
         $tanggalPinjam = (string) ($data['tanggal_pinjam'] ?? '');
-        $tanggalTenggat = (string) ($data['tanggal_tenggat'] ?? '');
+        $jumlahPinjam = (int) ($data['jumlah_pinjam'] ?? 0);
 
-        if ($kode === '' || $peminjam === '') {
+        if ($kode === '' || $peminjam === '' || $jumlahPinjam < 1) {
             return false;
         }
 
-        if (!ds_valid_tanggal($tanggalPinjam) || !ds_valid_tanggal($tanggalTenggat)) {
+        if (!ds_valid_tanggal($tanggalPinjam)) {
             return false;
         }
 
-        if ($tanggalTenggat < $tanggalPinjam) {
+        if ($tanggalPinjam > ds_hari_ini()) {
             return false;
         }
 
-        if ($this->findAktifByAlat($kode) !== null) {
-            return false;
+        $lock = ds_storage_lock('pinjam.json');
+
+        try {
+            $alat = (new AlatModel())->find($kode);
+
+            if ($alat === null) {
+                return false;
+            }
+
+            $dipakai = $this->jumlahDipinjamPerAlat()[$kode] ?? 0;
+            $sisa = max(0, (int) ($alat['jumlah'] ?? 0) - $dipakai);
+
+            if ($jumlahPinjam > $sisa) {
+                return false;
+            }
+
+            $transaksi = $this->getAll();
+            $transaksi[] = [
+                'id_pinjam' => $this->nextId(),
+                'kode_alat' => $kode,
+                'nama_alat' => trim((string) ($data['nama_alat'] ?? ($alat['nama_alat'] ?? ''))),
+                'nama_peminjam' => $peminjam,
+                'jumlah_pinjam' => $jumlahPinjam,
+                'tanggal_pinjam' => $tanggalPinjam,
+                'tanggal_kembali' => null,
+                'status' => 'dipinjam',
+            ];
+
+            return $this->write($transaksi);
+        } finally {
+            ds_storage_unlock($lock);
         }
-
-        $transaksi = $this->getAll();
-        $transaksi[] = [
-            'id_pinjam' => $this->nextId(),
-            'kode_alat' => $kode,
-            'nama_alat' => trim((string) ($data['nama_alat'] ?? '')),
-            'nama_peminjam' => $peminjam,
-            'tanggal_pinjam' => $tanggalPinjam,
-            'tanggal_tenggat' => $tanggalTenggat,
-            'tanggal_kembali' => null,
-            'status' => 'dipinjam',
-        ];
-
-        return $this->write($transaksi);
     }
 
     /**
@@ -138,29 +198,39 @@ class PinjamModel
             return false;
         }
 
-        $transaksi = $this->getAll();
-        $ditemukan = false;
+        $lock = ds_storage_lock('pinjam.json');
 
-        foreach ($transaksi as $index => $item) {
-            if ((string) ($item['id_pinjam'] ?? '') !== $id) {
-                continue;
+        try {
+            $transaksi = $this->getAll();
+            $ditemukan = false;
+
+            foreach ($transaksi as $index => $item) {
+                if ((string) ($item['id_pinjam'] ?? '') !== $id) {
+                    continue;
+                }
+
+                if (($item['status'] ?? '') !== 'dipinjam') {
+                    return false;
+                }
+
+                if ($tanggalKembali < (string) ($item['tanggal_pinjam'] ?? '')) {
+                    return false;
+                }
+
+                $transaksi[$index]['status'] = 'kembali';
+                $transaksi[$index]['tanggal_kembali'] = $tanggalKembali;
+                $ditemukan = true;
+                break;
             }
 
-            if (($item['status'] ?? '') !== 'dipinjam') {
+            if (!$ditemukan) {
                 return false;
             }
 
-            $transaksi[$index]['status'] = 'kembali';
-            $transaksi[$index]['tanggal_kembali'] = $tanggalKembali;
-            $ditemukan = true;
-            break;
+            return $this->write($transaksi);
+        } finally {
+            ds_storage_unlock($lock);
         }
-
-        if (!$ditemukan) {
-            return false;
-        }
-
-        return $this->write($transaksi);
     }
 
     /**
@@ -182,6 +252,14 @@ class PinjamModel
 
             return true;
         }));
+    }
+
+    /** Jumlah unit pada satu transaksi; minimal 1. */
+    private function qty(array $item): int
+    {
+        $qty = (int) ($item['jumlah_pinjam'] ?? 1);
+
+        return $qty < 1 ? 1 : $qty;
     }
 
     /** Kode alat dibandingkan tanpa pengaruh huruf besar/kecil dan spasi tepi. */

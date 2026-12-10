@@ -7,6 +7,63 @@
    memakai kelas bawaan Bootstrap tanpa diubah.
    ========================================================= */
 
+/* Terracotta gives primary actions a warmer identity while keeping strong contrast. */
+:root {
+    --bs-primary: #9f432e;
+    --bs-primary-rgb: 159, 67, 46;
+    --bs-link-color: #853725;
+    --bs-link-color-rgb: 133, 55, 37;
+    --bs-link-hover-color: #652a1b;
+    --bs-link-hover-color-rgb: 101, 42, 27;
+    --bs-tertiary-bg: #f1e4de;
+}
+
+.btn-primary {
+    --bs-btn-bg: #9f432e;
+    --bs-btn-border-color: #9f432e;
+    --bs-btn-hover-bg: #853725;
+    --bs-btn-hover-border-color: #853725;
+    --bs-btn-active-bg: #742f20;
+    --bs-btn-active-border-color: #742f20;
+    --bs-btn-disabled-bg: #9f432e;
+    --bs-btn-disabled-border-color: #9f432e;
+    --bs-btn-focus-shadow-rgb: 159, 67, 46;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: #853725;
+    --bs-btn-border-color: #9f432e;
+    --bs-btn-hover-bg: #9f432e;
+    --bs-btn-hover-border-color: #9f432e;
+    --bs-btn-active-bg: #853725;
+    --bs-btn-active-border-color: #853725;
+    --bs-btn-disabled-color: #853725;
+    --bs-btn-disabled-border-color: #9f432e;
+    --bs-btn-focus-shadow-rgb: 159, 67, 46;
+}
+
+.app-content .card {
+    border-color: #e8d8cf;
+}
+
+.app-content .card-header.bg-white {
+    background-color: #fffaf6 !important;
+    border-bottom-color: #e8d8cf;
+}
+
+.sidebar {
+    background-color: #fffaf6;
+    border-right-color: #e8d8cf;
+}
+
+.app-content .navbar.bg-white {
+    background-color: #fffaf6 !important;
+}
+
+.app-content .navbar.border-bottom {
+    border-bottom-color: #e8d8cf !important;
+}
+
 /* ---------- Kerangka halaman ---------- */
 .app-layout {
     min-height: 100vh;
@@ -15,7 +72,7 @@
 .app-content {
     flex: 1 1 auto;
     min-width: 0;
-    background-color: #f8f9fa;
+    background-color: #faf6f2;
 }
 
 /* ---------- Sidebar ---------- */
@@ -35,6 +92,16 @@
 /* Bootstrap tidak memberi latar saat kursor di atas menu non-aktif. */
 .sidebar .nav-link:hover {
     background-color: var(--bs-tertiary-bg);
+}
+
+.sidebar .nav-link.active {
+    background-color: #f1e4de;
+    color: #853725;
+    font-weight: 600;
+}
+
+.sidebar .nav-link.active:hover {
+    background-color: #ead1c5;
 }
 
 .sidebar__brand {

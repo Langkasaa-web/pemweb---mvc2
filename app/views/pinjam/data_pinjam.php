@@ -1,10 +1,8 @@
 <?php
 $daftar = $data ?? [];
 $aktif = (int) ($jumlahAktif ?? 0);
-$terlambat = (int) ($jumlahTerlambat ?? 0);
 $kembali = (int) ($jumlahKembali ?? 0);
 $statusTerpilih = $filterStatus ?? '';
-$hariIni = $hariIni ?? ds_hari_ini();
 
 $tabFilter = [
     '' => 'Semua',
@@ -16,35 +14,26 @@ $tabFilter = [
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
         <h1 class="h3 mb-1">Peminjaman</h1>
-        <p class="text-body-secondary mb-0">Catat alat keluar dan kembali beserta tenggatnya.</p>
+        <p class="text-body-secondary mb-0">Catat alat keluar dan kembali.</p>
     </div>
 
     <a href="index.php?page=pinjam&method=create" class="btn btn-primary">Catat peminjaman</a>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-sm-4">
+    <div class="col-sm-6">
         <div class="card h-100">
             <div class="card-body">
-                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Sedang dipinjam</p>
+                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Unit sedang dipinjam</p>
                 <p class="stat-value text-warning mb-0"><?= $aktif ?></p>
             </div>
         </div>
     </div>
 
-    <div class="col-sm-4">
+    <div class="col-sm-6">
         <div class="card h-100">
             <div class="card-body">
-                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Terlambat</p>
-                <p class="stat-value text-danger mb-0"><?= $terlambat ?></p>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-sm-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Sudah kembali</p>
+                <p class="text-uppercase text-body-secondary small fw-semibold mb-1">Unit sudah kembali</p>
                 <p class="stat-value text-success mb-0"><?= $kembali ?></p>
             </div>
         </div>
@@ -103,9 +92,9 @@ $tabFilter = [
                     <tr>
                         <th scope="col">Id</th>
                         <th scope="col">Alat</th>
+                        <th scope="col" class="text-end">Jumlah</th>
                         <th scope="col">Peminjam</th>
                         <th scope="col">Tanggal pinjam</th>
-                        <th scope="col">Tenggat</th>
                         <th scope="col">Status</th>
                         <th scope="col" class="text-end">Aksi</th>
                     </tr>
@@ -115,7 +104,6 @@ $tabFilter = [
                     <?php foreach ($daftar as $item) : ?>
                         <?php
                         $status = (string) ($item['status'] ?? 'dipinjam');
-                        $telat = ds_terlambat($item, $hariIni);
                         ?>
                         <tr data-row>
                             <td><span class="font-monospace"><?= ds_e($item['id_pinjam'] ?? '') ?></span></td>
@@ -125,16 +113,9 @@ $tabFilter = [
                                     <?= ds_e($item['kode_alat'] ?? '') ?>
                                 </span>
                             </td>
+                            <td class="text-end"><?= max(1, (int) ($item['jumlah_pinjam'] ?? 1)) ?></td>
                             <td><?= ds_e($item['nama_peminjam'] ?? '') ?></td>
                             <td><?= ds_e(ds_tanggal($item['tanggal_pinjam'] ?? null)) ?></td>
-                            <td>
-                                <?= ds_e(ds_tanggal($item['tanggal_tenggat'] ?? null)) ?>
-                                <?php if ($telat) : ?>
-                                    <span class="badge text-bg-danger d-block mt-1">
-                                        Terlambat <?= ds_selisih_hari((string) $item['tanggal_tenggat'], $hariIni) ?> hari
-                                    </span>
-                                <?php endif; ?>
-                            </td>
                             <td>
                                 <?php if ($status === 'kembali') : ?>
                                     <span class="badge text-bg-success">kembali</span>
@@ -189,7 +170,7 @@ $tabFilter = [
                         <p class="fw-semibold mb-2" id="kembaliItem"></p>
                         <p class="text-body-secondary small mb-2" id="kembaliPeminjam"></p>
                         <p class="text-body-secondary small mb-0">
-                            Status alat akan berubah menjadi tersedia kembali.
+                            Sisa stok alat akan bertambah kembali sesuai jumlah yang dipinjam.
                         </p>
                         <input type="hidden" name="id_pinjam" id="kembaliId">
                     </div>

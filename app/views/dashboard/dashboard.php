@@ -2,7 +2,6 @@
 $total = (int) ($jumlahAlat ?? 0);
 $tersedia = (int) ($jumlahTersedia ?? 0);
 $dipinjam = (int) ($jumlahDipinjam ?? 0);
-$terbaru = $alatTerbaru ?? [];
 
 $pctTersedia = (int) round(ds_pct($tersedia, $total));
 $pctDipinjam = (int) round(ds_pct($dipinjam, $total));
@@ -66,43 +65,4 @@ $pctDipinjam = (int) round(ds_pct($dipinjam, $total));
             </div>
         </div>
     </div>
-</div>
-
-<div class="card">
-    <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <span class="fw-semibold">Alat terbaru</span>
-        <a href="index.php?page=alat" class="btn btn-sm btn-outline-secondary">Semua alat</a>
-    </div>
-
-    <?php if (empty($terbaru)) : ?>
-        <div class="card-body text-center py-4">
-            <p class="text-body-secondary mb-2">Belum ada alat yang terdaftar.</p>
-            <a href="index.php?page=alat&method=create" class="btn btn-primary btn-sm">Tambah alat pertama</a>
-        </div>
-    <?php else : ?>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th scope="col">Kode</th>
-                        <th scope="col">Nama alat</th>
-                        <th scope="col" class="text-end">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($terbaru as $item) : ?>
-                        <tr>
-                            <td><span class="font-monospace"><?= ds_e($item['kode_alat'] ?? '') ?></span></td>
-                            <td><?= ds_e($item['nama_alat'] ?? '') ?></td>
-                            <td class="text-end">
-                                <span class="badge text-bg-<?= ($item['status'] ?? '') === 'tersedia' ? 'success' : 'warning' ?>">
-                                    <?= ds_e($item['status'] ?? '-') ?>
-                                </span>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
 </div>

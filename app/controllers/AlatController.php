@@ -1,6 +1,7 @@
 <?php
 
 require_once dirname(__DIR__) . '/models/AlatModel.php';
+require_once dirname(__DIR__) . '/models/PinjamModel.php';
 require_once dirname(__DIR__) . '/helpers/ui.php';
 require_once dirname(__DIR__) . '/helpers/flash.php';
 
@@ -10,7 +11,19 @@ class AlatController
     public function index(): void
     {
         $model = new AlatModel();
+        $pinjam = new PinjamModel();
+
+        // Lengkapi tiap alat dengan jumlah unit yang sedang dipinjam
+        // dan sisa stok, supaya view tidak perlu menghitung sendiri.
+        $dipakai = $pinjam->jumlahDipinjamPerAlat();
         $data = $model->getAll();
+
+        foreach ($data as $index => $item) {
+            $kode = (string) ($item['kode_alat'] ?? '');
+            $dipinjam = (int) ($dipakai[$kode] ?? 0);
+            $data[$index]['dipinjam'] = $dipinjam;
+            $data[$index]['sisa'] = max(0, (int) ($item['jumlah'] ?? 0) - $dipinjam);
+        }
 
         $pageTitle = 'Data Alat';
         $content = dirname(__DIR__) . '/views/alat/data_alat.php';
@@ -37,9 +50,15 @@ class AlatController
 
         $kode = ds_str($_POST, 'kode_alat');
         $nama = ds_str($_POST, 'nama_alat');
+        $jumlah = ds_int($_POST, 'jumlah', 0, 100000);
 
         if ($kode === '' || $nama === '') {
             ds_flash_set('error', 'Kode dan nama alat wajib diisi.');
+            $this->redirect('index.php?page=alat&method=create');
+        }
+
+        if ($jumlah < 1) {
+            ds_flash_set('error', 'Jumlah alat minimal 1 unit.');
             $this->redirect('index.php?page=alat&method=create');
         }
 
@@ -50,7 +69,7 @@ class AlatController
             $this->redirect('index.php?page=alat&method=create');
         }
 
-        if (!$model->save(['kode_alat' => $kode, 'nama_alat' => $nama])) {
+        if (!$model->save(['kode_alat' => $kode, 'nama_alat' => $nama, 'jumlah' => $jumlah])) {
             ds_flash_set('error', 'Data alat gagal disimpan. Periksa isian lalu coba lagi.');
             $this->redirect('index.php?page=alat&method=create');
         }
@@ -71,6 +90,11 @@ class AlatController
             $this->redirect('index.php?page=alat');
         }
 
+        $pinjam = new PinjamModel();
+        $kodeNormal = (string) ($alat['kode_alat'] ?? $kode);
+        $dipinjamUnit = (int) ($pinjam->jumlahDipinjamPerAlat()[$kodeNormal] ?? 0);
+        $sisaUnit = max(0, (int) ($alat['jumlah'] ?? 0) - $dipinjamUnit);
+
         $pageTitle = 'Edit Alat';
         $content = dirname(__DIR__) . '/views/alat/edit_alat.php';
         require_once dirname(__DIR__) . '/views/layout/layout.php';
@@ -85,15 +109,30 @@ class AlatController
 
         $kode = ds_str($_POST, 'kode_alat');
         $nama = ds_str($_POST, 'nama_alat');
+        $jumlah = ds_int($_POST, 'jumlah', 0, 100000);
 
         if ($kode === '' || $nama === '') {
             ds_flash_set('error', 'Nama alat tidak boleh kosong.');
             $this->redirect('index.php?page=alat&method=edit&kode_alat=' . urlencode($kode));
         }
 
+        if ($jumlah < 1) {
+            ds_flash_set('error', 'Jumlah alat minimal 1 unit.');
+            $this->redirect('index.php?page=alat&method=edit&kode_alat=' . urlencode($kode));
+        }
+
+        $pinjam = new PinjamModel();
+        $kodeNormal = strtoupper(trim($kode));
+        $dipinjamUnit = (int) ($pinjam->jumlahDipinjamPerAlat()[$kodeNormal] ?? 0);
+
+        if ($jumlah < $dipinjamUnit) {
+            ds_flash_set('error', 'Jumlah tidak boleh kurang dari ' . $dipinjamUnit . ' unit yang sedang dipinjam.');
+            $this->redirect('index.php?page=alat&method=edit&kode_alat=' . urlencode($kode));
+        }
+
         $model = new AlatModel();
 
-        if (!$model->update(['kode_alat' => $kode, 'nama_alat' => $nama])) {
+        if (!$model->update(['kode_alat' => $kode, 'nama_alat' => $nama, 'jumlah' => $jumlah])) {
             ds_flash_set('error', 'Perubahan gagal disimpan. Alat mungkin sudah dihapus.');
             $this->redirect('index.php?page=alat');
         }
@@ -115,6 +154,15 @@ class AlatController
 
         if ($alat === null) {
             ds_flash_set('error', 'Alat tidak ditemukan atau sudah dihapus.');
+            $this->redirect('index.php?page=alat');
+        }
+
+        // Alat yang masih punya unit di luar tidak boleh dihapus agar
+        // transaksi aktifnya tidak kehilangan data inventaris.
+        $pinjam = new PinjamModel();
+
+        if ($pinjam->findAktifByAlat($kode) !== null) {
+            ds_flash_set('error', 'Alat "' . ($alat['nama_alat'] ?? $kode) . '" tidak bisa dihapus karena masih dipinjam.');
             $this->redirect('index.php?page=alat');
         }
 

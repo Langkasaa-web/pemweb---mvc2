@@ -7,7 +7,11 @@
  */
 class AlatModel
 {
-    /** Mengambil semua data alat. */
+    /**
+     * Mengambil semua data alat dengan bentuk yang sudah dinormalisasi.
+     * Data lama yang belum punya "jumlah" dianggap 1 unit, dan field
+     * "status" tidak lagi dipakai karena ketersediaan dihitung dari transaksi.
+     */
     public function getAll(): array
     {
         $isi = ds_storage_read('alat.json');
@@ -18,38 +22,40 @@ class AlatModel
 
         $data = json_decode($isi, true);
 
-        return is_array($data) ? $data : [];
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $hasil = [];
+
+        foreach ($data as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $bersih = $this->normalisasi($item);
+
+            if ($bersih['kode_alat'] !== '') {
+                $hasil[] = $bersih;
+            }
+        }
+
+        return $hasil;
     }
 
-    /** Mengambil alat yang tersedia saja. */
-    public function getTersedia(): array
-    {
-        return array_values(array_filter($this->getAll(), function (array $item): bool {
-            return ($item['status'] ?? '') === 'tersedia';
-        }));
-    }
-
-    /** Menghitung jumlah alat. */
+    /** Menghitung jumlah baris alat (bukan unit). */
     public function getJumlah(): int
     {
         return count($this->getAll());
     }
 
-    /** Menghitung jumlah alat yang tersedia. */
-    public function getJumlahTersedia(): int
-    {
-        return count($this->getTersedia());
-    }
-
-    /** Menghitung jumlah alat yang dipinjam. */
-    public function getJumlahDipinjam(): int
+    /** Menghitung total unit dari seluruh alat. */
+    public function getTotalUnit(): int
     {
         $jumlah = 0;
 
         foreach ($this->getAll() as $item) {
-            if (($item['status'] ?? '') === 'dipinjam') {
-                $jumlah++;
-            }
+            $jumlah += (int) ($item['jumlah'] ?? 0);
         }
 
         return $jumlah;
@@ -77,8 +83,9 @@ class AlatModel
     {
         $kode = $this->normalizeKode((string) ($data['kode_alat'] ?? ''));
         $nama = trim((string) ($data['nama_alat'] ?? ''));
+        $jumlah = (int) ($data['jumlah'] ?? 0);
 
-        if ($kode === '' || $nama === '') {
+        if ($kode === '' || $nama === '' || $jumlah < 1) {
             return false;
         }
 
@@ -90,19 +97,20 @@ class AlatModel
         $alat[] = [
             'kode_alat' => $kode,
             'nama_alat' => $nama,
-            'status' => 'tersedia',
+            'jumlah' => $jumlah,
         ];
 
         return $this->write($alat);
     }
 
-    /** Memperbarui nama alat berdasarkan kode. */
+    /** Memperbarui nama dan jumlah unit alat berdasarkan kode. */
     public function update(array $data): bool
     {
         $kode = $this->normalizeKode((string) ($data['kode_alat'] ?? ''));
         $nama = trim((string) ($data['nama_alat'] ?? ''));
+        $jumlah = (int) ($data['jumlah'] ?? 0);
 
-        if ($kode === '' || $nama === '') {
+        if ($kode === '' || $nama === '' || $jumlah < 1) {
             return false;
         }
 
@@ -115,6 +123,7 @@ class AlatModel
             }
 
             $alat[$index]['nama_alat'] = $nama;
+            $alat[$index]['jumlah'] = $jumlah;
             $ditemukan = true;
             break;
         }
@@ -143,30 +152,18 @@ class AlatModel
     }
 
     /**
-     * Mengubah status alat. Dipakai modul peminjaman saat alat
-     * dipinjamkan ('dipinjam') atau dikembalikan ('tersedia').
+     * Menyeragamkan satu baris alat. Hanya kode, nama, dan jumlah yang
+     * disimpan; status ketersediaan tidak lagi menjadi bagian data alat.
      */
-    public function setStatus(string $kode, string $status): bool
+    private function normalisasi(array $item): array
     {
-        $kode = $this->normalizeKode($kode);
-        $alat = $this->getAll();
-        $ditemukan = false;
+        $jumlah = (int) ($item['jumlah'] ?? 1);
 
-        foreach ($alat as $index => $item) {
-            if ($this->normalizeKode((string) ($item['kode_alat'] ?? '')) !== $kode) {
-                continue;
-            }
-
-            $alat[$index]['status'] = $status;
-            $ditemukan = true;
-            break;
-        }
-
-        if (!$ditemukan) {
-            return false;
-        }
-
-        return $this->write($alat);
+        return [
+            'kode_alat' => $this->normalizeKode((string) ($item['kode_alat'] ?? '')),
+            'nama_alat' => trim((string) ($item['nama_alat'] ?? '')),
+            'jumlah' => $jumlah < 1 ? 1 : $jumlah,
+        ];
     }
 
     /** Kode alat disimpan dalam huruf kapital tanpa spasi di tepi. */
