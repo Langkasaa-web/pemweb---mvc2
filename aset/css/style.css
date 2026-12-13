@@ -7,61 +7,84 @@
    memakai kelas bawaan Bootstrap tanpa diubah.
    ========================================================= */
 
-/* Terracotta gives primary actions a warmer identity while keeping strong contrast. */
+body {
+    background-color: #f7f9fc;
+}
+
+a[href],
+button,
+summary,
+select,
+label[for],
+label:has(input),
+label:has(select) {
+    cursor: pointer;
+}
+
+button:disabled,
+select:disabled,
+input:disabled {
+    cursor: not-allowed;
+}
+
+/* Navy is the primary brand color; cool neutral surfaces keep the theme consistent. */
 :root {
-    --bs-primary: #9f432e;
-    --bs-primary-rgb: 159, 67, 46;
-    --bs-link-color: #853725;
-    --bs-link-color-rgb: 133, 55, 37;
-    --bs-link-hover-color: #652a1b;
-    --bs-link-hover-color-rgb: 101, 42, 27;
-    --bs-tertiary-bg: #f1e4de;
+    --bs-primary: #1e3a5f;
+    --bs-primary-rgb: 30, 58, 95;
+    --bs-link-color: #244e7a;
+    --bs-link-color-rgb: 36, 78, 122;
+    --bs-link-hover-color: #173454;
+    --bs-link-hover-color-rgb: 23, 52, 84;
+    --bs-tertiary-bg: #edf3f8;
+    --ds-navy-strong: #173454;
+    --ds-navy-light: #dfeaf4;
+    --ds-border-blue: #d5e0ea;
 }
 
 .btn-primary {
-    --bs-btn-bg: #9f432e;
-    --bs-btn-border-color: #9f432e;
-    --bs-btn-hover-bg: #853725;
-    --bs-btn-hover-border-color: #853725;
-    --bs-btn-active-bg: #742f20;
-    --bs-btn-active-border-color: #742f20;
-    --bs-btn-disabled-bg: #9f432e;
-    --bs-btn-disabled-border-color: #9f432e;
-    --bs-btn-focus-shadow-rgb: 159, 67, 46;
+    --bs-btn-bg: #1e3a5f;
+    --bs-btn-border-color: #1e3a5f;
+    --bs-btn-hover-bg: #173454;
+    --bs-btn-hover-border-color: #173454;
+    --bs-btn-active-bg: #102a46;
+    --bs-btn-active-border-color: #102a46;
+    --bs-btn-disabled-bg: #1e3a5f;
+    --bs-btn-disabled-border-color: #1e3a5f;
+    --bs-btn-focus-shadow-rgb: 30, 58, 95;
 }
 
 .btn-outline-primary {
-    --bs-btn-color: #853725;
-    --bs-btn-border-color: #9f432e;
-    --bs-btn-hover-bg: #9f432e;
-    --bs-btn-hover-border-color: #9f432e;
-    --bs-btn-active-bg: #853725;
-    --bs-btn-active-border-color: #853725;
-    --bs-btn-disabled-color: #853725;
-    --bs-btn-disabled-border-color: #9f432e;
-    --bs-btn-focus-shadow-rgb: 159, 67, 46;
+    --bs-btn-color: #244e7a;
+    --bs-btn-border-color: #244e7a;
+    --bs-btn-hover-bg: #1e3a5f;
+    --bs-btn-hover-border-color: #1e3a5f;
+    --bs-btn-active-bg: #173454;
+    --bs-btn-active-border-color: #173454;
+    --bs-btn-disabled-color: #244e7a;
+    --bs-btn-disabled-border-color: #244e7a;
+    --bs-btn-focus-shadow-rgb: 30, 58, 95;
 }
 
 .app-content .card {
-    border-color: #e8d8cf;
+    border-color: var(--ds-border-blue);
 }
 
 .app-content .card-header.bg-white {
-    background-color: #fffaf6 !important;
-    border-bottom-color: #e8d8cf;
+    background-color: #ffffff !important;
+    border-bottom-color: var(--ds-border-blue);
 }
 
 .sidebar {
-    background-color: #fffaf6;
-    border-right-color: #e8d8cf;
+    background-color: #ffffff;
+    border-right-color: var(--ds-border-blue);
 }
 
 .app-content .navbar.bg-white {
-    background-color: #fffaf6 !important;
+    background-color: #ffffff !important;
 }
 
 .app-content .navbar.border-bottom {
-    border-bottom-color: #e8d8cf !important;
+    border-bottom-color: var(--ds-border-blue) !important;
 }
 
 /* ---------- Kerangka halaman ---------- */
@@ -72,7 +95,7 @@
 .app-content {
     flex: 1 1 auto;
     min-width: 0;
-    background-color: #faf6f2;
+    background-color: #f7f9fc;
 }
 
 /* ---------- Sidebar ---------- */
@@ -95,13 +118,13 @@
 }
 
 .sidebar .nav-link.active {
-    background-color: #f1e4de;
-    color: #853725;
+    background-color: var(--ds-navy-light);
+    color: var(--ds-navy-strong);
     font-weight: 600;
 }
 
 .sidebar .nav-link.active:hover {
-    background-color: #ead1c5;
+    background-color: #cfddea;
 }
 
 .sidebar__brand {
